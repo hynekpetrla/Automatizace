@@ -1,7 +1,7 @@
 // Freelo API credentials and configuration
 const FREELO_KEY = "FbdalK5fngLMYmJJkCsTIOzX1WR96QlHUV9RcmyDKtV";
 const FREELO_EMAIL = "petrla@sabservis.cz";
-const PROJECT_IDS = [527817, 428638];
+const PROJECT_IDS = [60686, 282320];
 const EXCLUDED_TODOLISTS = ["9. Zrušené a zamítnuté projekty", "7. Plánované projekty_XXX"];
 
 // Power Automate Flow URL
@@ -120,13 +120,12 @@ function getCustomFieldValue(task: FreeloTask, fieldName: string): string {
 
 // Interface for Freelo API response
 interface FreeloApiResponse {
+  total: number;
+  count: number;
+  page: number;
+  per_page: number;
   data: {
     tasks: FreeloTask[];
-  };
-  pagination: {
-    current_page: number;
-    last_page: number;
-    total: number;
   };
 }
 
@@ -137,6 +136,7 @@ interface FreeloTask {
   date_edited_at: string;
   due_date?: string;
   due_date_end?: string;
+  parent_task_id?: number | null;
   tasklist?: {
     id: number;
     name: string;
@@ -258,7 +258,7 @@ async function collectAllTasks(): Promise<FreeloTask[]> {
       if (i > 0) projectParams += "&";
       projectParams += `projects_ids[]=${PROJECT_IDS[i]}`;
     }
-    const url: string = `https://api.freelo.io/v1/all-tasks?${projectParams}&p=${currentPage}`;
+    const url: string = `https://api.freelo.io/v1/all-tasks?state_id=1&${projectParams}&p=${currentPage}`;
 
     const response: FreeloApiResponse | null = await makeApiCall(url, currentPage);
 
@@ -273,20 +273,24 @@ async function collectAllTasks(): Promise<FreeloTask[]> {
       break;
     }
 
-    // Filter out excluded todo lists
+    // Filter tasks to only include those with parent_task_id: null
     const filteredTasks: FreeloTask[] = tasks.filter((task: FreeloTask) => {
-      if (!task.tasklist || !task.tasklist.name) return true;
-      return !EXCLUDED_TODOLISTS.includes(task.tasklist.name);
+      // First check if task has parent_task_id property and it's null
+      if (task.hasOwnProperty('parent_task_id') && task.parent_task_id === null) {
+        // Also filter out excluded todo lists
+        if (!task.tasklist || !task.tasklist.name) return true;
+        return !EXCLUDED_TODOLISTS.includes(task.tasklist.name);
+      }
+      return false;
     });
 
     allTasks.push(...filteredTasks);
     console.log(`Page ${currentPage}: ${filteredTasks.length}/${tasks.length} tasks`);
 
-    // Check if there are more pages - with better error handling
-    if (response.pagination &&
-        response.pagination.current_page !== undefined &&
-        response.pagination.last_page !== undefined) {
-      if (response.pagination.current_page < response.pagination.last_page) {
+    // Check if there are more pages - updated for new API format
+    if (response.page !== undefined && response.total !== undefined && response.per_page !== undefined) {
+      const totalPages = Math.ceil(response.total / response.per_page);
+      if (response.page < totalPages - 1) {  // API pages are 0-indexed
         currentPage++;
       } else {
         hasMorePages = false;
