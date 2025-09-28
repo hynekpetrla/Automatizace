@@ -66,7 +66,7 @@ async function main(workbook: ExcelScript.Workbook, webhookPayloadString: string
     }
 
     // Log changes to Changes table
-    logChanges(workbook, taskId, changes, existingTask, newValues);
+    logChanges(workbook, taskId, changes, existingTask, newValues, bodyData.author.fullname);
 
     // Update task in Freelo db table
     updateTask(workbook, taskId, newValues);
@@ -153,8 +153,22 @@ function compareTaskValues(existing: TaskRecord, newValues: TaskRecord): ChangeD
     planovaneSpusteni: { changed: false, oldValue: "", newValue: "" }
   };
 
+  // Normalize values for comparison (treat null, undefined, and empty string as equivalent)
+  const normalizeValue = (value: string): string => {
+    return value === null || value === undefined || value === "" ? "" : value.trim();
+  };
+
+  const existingTodoList = normalizeValue(existing.todoList);
+  const newTodoList = normalizeValue(newValues.todoList);
+  const existingPlanovane = normalizeValue(existing.planovaneSpusteni);
+  const newPlanovane = normalizeValue(newValues.planovaneSpusteni);
+
+  // Log for debugging
+  console.log(`Comparing TodoList: "${existingTodoList}" vs "${newTodoList}"`);
+  console.log(`Comparing Plánované: "${existingPlanovane}" vs "${newPlanovane}"`);
+
   // Compare ToDo list
-  if (existing.todoList !== newValues.todoList) {
+  if (existingTodoList !== newTodoList) {
     changes.todoList = {
       changed: true,
       oldValue: existing.todoList,
@@ -164,7 +178,7 @@ function compareTaskValues(existing: TaskRecord, newValues: TaskRecord): ChangeD
   }
 
   // Compare Plánované spuštění
-  if (existing.planovaneSpusteni !== newValues.planovaneSpusteni) {
+  if (existingPlanovane !== newPlanovane) {
     changes.planovaneSpusteni = {
       changed: true,
       oldValue: existing.planovaneSpusteni,
@@ -172,6 +186,8 @@ function compareTaskValues(existing: TaskRecord, newValues: TaskRecord): ChangeD
     };
     changes.hasChanges = true;
   }
+
+  console.log(`Changes detected - TodoList: ${changes.todoList.changed}, Plánované: ${changes.planovaneSpusteni.changed}`);
 
   return changes;
 }
@@ -181,7 +197,8 @@ function logChanges(
   taskId: number,
   changes: ChangeDetails,
   existing: TaskRecord,
-  newValues: TaskRecord
+  newValues: TaskRecord,
+  authorName: string
 ): void {
   let worksheet = workbook.getWorksheet("Changes");
 
@@ -191,24 +208,48 @@ function logChanges(
     setupChangesWorksheet(worksheet);
   }
 
+  // Only log if there are actual changes to todoList or planovaneSpusteni
+  if (!changes.todoList.changed && !changes.planovaneSpusteni.changed) {
+    console.log("No changes to todoList or planovaneSpusteni - skipping log");
+    return;
+  }
+
   // Find the last row
   const dataRange: ExcelScript.Range | undefined = worksheet.getUsedRange();
   const lastRow: number = dataRange ? dataRange.getRowCount() + 1 : 2;
 
-  // Prepare change record
-  const changeRecord = [
-    taskId,
-    formatDateTime(new Date().toISOString()),
-    newValues.nazev,  // Always show current name in column C
-    changes.todoList.changed ? existing.todoList : "",
-    changes.todoList.changed ? newValues.todoList : "",
-    changes.planovaneSpusteni.changed ? existing.planovaneSpusteni : "",
-    changes.planovaneSpusteni.changed ? newValues.planovaneSpusteni : ""
-  ];
+  // Create separate records for each change
+  if (changes.todoList.changed) {
+    const todoListChange = [
+      taskId,
+      formatDateTime(new Date().toISOString()),
+      newValues.nazev,  // Current name for reference
+      existing.todoList,  // Old value
+      newValues.todoList, // New value
+      "",  // Empty for planovaneSpusteni columns
+      "",
+      authorName  // Who made the change
+    ];
+    const todoListRange = worksheet.getRange(`A${lastRow}:H${lastRow}`);
+    todoListRange.setValues([todoListChange]);
+  }
 
-  // Write change record
-  const newRange = worksheet.getRange(`A${lastRow}:G${lastRow}`);
-  newRange.setValues([changeRecord]);
+  // If both changed, add planovaneSpusteni change to next row
+  if (changes.planovaneSpusteni.changed) {
+    const nextRow = changes.todoList.changed ? lastRow + 1 : lastRow;
+    const planovaneChange = [
+      taskId,
+      formatDateTime(new Date().toISOString()),
+      newValues.nazev,  // Current name for reference
+      "",  // Empty for todoList columns
+      "",
+      existing.planovaneSpusteni,  // Old value
+      newValues.planovaneSpusteni,  // New value
+      authorName  // Who made the change
+    ];
+    const planovaneRange = worksheet.getRange(`A${nextRow}:H${nextRow}`);
+    planovaneRange.setValues([planovaneChange]);
+  }
 }
 
 function updateTask(
@@ -309,10 +350,11 @@ function setupChangesWorksheet(worksheet: ExcelScript.Worksheet): void {
     "ToDo list - Původní",
     "ToDo list - Nový",
     "Plánované spuštění - Původní",
-    "Plánované spuštění - Nový"
+    "Plánované spuštění - Nový",
+    "Změnil"
   ];
 
-  const headerRow = worksheet.getRange("A1:G1");
+  const headerRow = worksheet.getRange("A1:H1");
   headerRow.setValues([headers]);
   headerRow.getFormat().getFill().setColor("#E74C3C");
   headerRow.getFormat().getFont().setColor("white");

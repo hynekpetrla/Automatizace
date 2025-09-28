@@ -78,25 +78,44 @@ function formatDate(dateString: string): string {
   }
 }
 
-// Function to format due date
+// Function to format due date - updated logic
 function formatDueDate(dueDateString: string, dueDateEndString: string): string {
-  if (!dueDateString) return "";
+  // Implement logic: if due_date is not null, use due_date; otherwise use due_date_end
+  const dateToUse = dueDateString || dueDateEndString;
+
+  if (!dateToUse) return "";
+
   try {
-    const startDate = new Date(dueDateString);
-    let result = startDate.toLocaleDateString("cs-CZ");
+    const date = new Date(dateToUse);
+    // Format as DD.MM.YYYY
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = date.getFullYear();
 
-    if (dueDateEndString) {
-      const endDate = new Date(dueDateEndString);
-      const endDateStr = endDate.toLocaleDateString("cs-CZ");
-      if (result !== endDateStr) {
-        result += " - " + endDateStr;
-      }
-    }
-
-    return result;
+    return `${day}.${month}.${year}`;
   } catch (error) {
-    return dueDateString;
+    return "";
   }
+}
+
+// Function to get custom field value by name
+function getCustomFieldValue(task: FreeloTask, fieldName: string): string {
+  if (!task.custom_fields) return "";
+
+  const field = task.custom_fields.find(f => f.name === fieldName);
+  if (!field || !field.value) return "";
+
+  // Check if the value looks like a date (YYYY-MM-DD format)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(field.value)) {
+    try {
+      const [year, month, day] = field.value.split('-');
+      return `${day}.${month}.${year}`;
+    } catch (error) {
+      return field.value;
+    }
+  }
+
+  return field.value;
 }
 
 // Interface for Freelo API response
@@ -126,6 +145,19 @@ interface FreeloTask {
     id: number;
     name: string;
   };
+  custom_fields?: Array<{
+    field_uuid: string;
+    custom_fields_types_uuid: string;
+    project_id: number;
+    name: string;
+    priority: number;
+    field_date_add: string;
+    value_uuid: string;
+    value_author_id: number;
+    value: string;
+    value_date_add: string;
+    value_date_edited_at: string | null;
+  }>;
 }
 
 
@@ -301,7 +333,7 @@ function processTasksData(allTasks: FreeloTask[]): (string | number)[][] {
       task.tasklist ? task.tasklist.name || "" : "",
       task.name || "",
       formatDueDate(task.due_date || "", task.due_date_end || ""),
-      task.due_date ? new Date(task.due_date).toLocaleDateString("cs-CZ") : ""
+      getCustomFieldValue(task, "Plánované spuštění")
     ];
     excelData.push(row);
   });

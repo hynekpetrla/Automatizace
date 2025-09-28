@@ -1,0 +1,1 @@
+Specifikace Freela je v Specs/freelo.txt
