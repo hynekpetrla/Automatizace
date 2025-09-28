@@ -53,7 +53,7 @@ async function main(workbook: ExcelScript.Workbook, webhookPayloadString: string
     if (!existingTask) {
       // New task - add to database
       console.log(`Task ${taskId} not found in database, adding new record`);
-      addNewTask(workbook, taskId, newValues);
+      addNewTask(workbook, taskId, newValues, bodyData.author.fullname);
       return { success: true, message: "New task added to database" };
     }
 
@@ -155,13 +155,37 @@ function compareTaskValues(existing: TaskRecord, newValues: TaskRecord): ChangeD
 
   // Normalize values for comparison (treat null, undefined, and empty string as equivalent)
   const normalizeValue = (value: string): string => {
-    return value === null || value === undefined || value === "" ? "" : value.trim();
+    if (value === null || value === undefined || value === "") return "";
+    return value.trim();
+  };
+
+  // Normalize date values for comparison
+  const normalizeDateValue = (value: string): string => {
+    if (!value || value === null || value === undefined) return "";
+    const trimmed = value.trim();
+
+    // Try to parse as date and reformat consistently
+    try {
+      const date = new Date(trimmed);
+      if (!isNaN(date.getTime())) {
+        return date.toLocaleDateString("cs-CZ", {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric'
+        });
+      }
+    } catch (error) {
+      // If parsing fails, clean up the string
+    }
+
+    // Remove common suffixes that might be added
+    return trimmed.replace(/ušt\w*$/i, '').trim();
   };
 
   const existingTodoList = normalizeValue(existing.todoList);
   const newTodoList = normalizeValue(newValues.todoList);
-  const existingPlanovane = normalizeValue(existing.planovaneSpusteni);
-  const newPlanovane = normalizeValue(newValues.planovaneSpusteni);
+  const existingPlanovane = normalizeDateValue(existing.planovaneSpusteni);
+  const newPlanovane = normalizeDateValue(newValues.planovaneSpusteni);
 
   // Log for debugging
   console.log(`Comparing TodoList: "${existingTodoList}" vs "${newTodoList}"`);
@@ -306,7 +330,8 @@ function updateTask(
 function addNewTask(
   workbook: ExcelScript.Workbook,
   taskId: number,
-  newValues: TaskRecord
+  newValues: TaskRecord,
+  authorName: string
 ): void {
   let worksheet: ExcelScript.Worksheet | undefined = workbook.getWorksheet("Freelo db");
   if (!worksheet) {
@@ -331,6 +356,47 @@ function addNewTask(
   const newRange = worksheet.getRange(`A${lastRow}:F${lastRow}`);
   newRange.setValues([newTaskRecord]);
   console.log(`Added new task ${taskId} in row ${lastRow}`);
+
+  // Log new task creation to Changes table
+  logNewTaskCreation(workbook, taskId, newValues, authorName);
+}
+
+function logNewTaskCreation(
+  workbook: ExcelScript.Workbook,
+  taskId: number,
+  newValues: TaskRecord,
+  authorName: string
+): void {
+  let worksheet = workbook.getWorksheet("Changes");
+
+  // Create worksheet if it doesn't exist
+  if (!worksheet) {
+    worksheet = workbook.addWorksheet("Changes");
+    setupChangesWorksheet(worksheet);
+  }
+
+  // Find the last row
+  const dataRange: ExcelScript.Range | undefined = worksheet.getUsedRange();
+  let lastRow: number = dataRange ? dataRange.getRowCount() + 1 : 2;
+
+  // Log new ToDo list (if not empty)
+  if (newValues.todoList && newValues.todoList.trim()) {
+    const todoListNewRecord = [
+      taskId,
+      formatDateTime(new Date().toISOString()),
+      newValues.nazev,
+      "", // Empty for original value
+      newValues.todoList, // New value
+      "", // Empty for planovaneSpusteni columns
+      "",
+      authorName
+    ];
+    const todoListRange = worksheet.getRange(`A${lastRow}:H${lastRow}`);
+    todoListRange.setValues([todoListNewRecord]);
+    lastRow++;
+  }
+
+  console.log(`Logged new task creation for task ${taskId}`);
 }
 
 function setupFreeloDbWorksheet(worksheet: ExcelScript.Worksheet): void {
@@ -365,9 +431,16 @@ function formatDate(dateString: string): string {
   if (!dateString) return "";
   try {
     const date = new Date(dateString);
-    return date.toLocaleDateString("cs-CZ");
+    if (isNaN(date.getTime())) {
+      return "";
+    }
+    return date.toLocaleDateString("cs-CZ", {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
   } catch (error) {
-    return dateString;
+    return "";
   }
 }
 
