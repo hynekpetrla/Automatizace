@@ -2,6 +2,7 @@
 
 ## Přehled
 Systém pro sledování změn úkolů ve Freelu prostřednictvím webhooků a jejich porovnání s existující databází v Excelu.
+Script se bude pouštět v rámci jednoho Excelu jsou to dvě záložky Jedna "Changes" druhá "Freelo db"
 
 ## Existující struktura
 
@@ -26,12 +27,11 @@ Plánované spuštění: 11. 12. 2024
 Sloupce:
 - **ID** - Identifikátor úkolu
 - **Datum aktualizace** - Datum změny
-- **Název - Nový** - Nová hodnota názvu
-- **Název - Původní** - Původní hodnota názvu
-- **ToDo list - Nový** - Nová hodnota todo listu
+- **Název** - Nová hodnota názvu
 - **ToDo list - Původní** - Původní hodnota todo listu
-- **Plánované spuštění - Nový** - Nová hodnota plánovaného spuštění
+- **ToDo list - Nový** - Nová hodnota todo listu
 - **Plánované spuštění - Původní** - Původní hodnota plánovaného spuštění
+- **Plánované spuštění - Nový** - Nová hodnota plánovaného spuštění
 
 ## Požadovaná funkcionalita
 
