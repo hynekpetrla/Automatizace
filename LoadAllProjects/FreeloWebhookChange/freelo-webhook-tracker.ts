@@ -162,24 +162,39 @@ function compareTaskValues(existing: TaskRecord, newValues: TaskRecord): ChangeD
   // Normalize date values for comparison
   const normalizeDateValue = (value: string): string => {
     if (!value || value === null || value === undefined) return "";
-    const trimmed = value.trim();
+    let cleaned = value.trim();
 
-    // Try to parse as date and reformat consistently
-    try {
-      const date = new Date(trimmed);
-      if (!isNaN(date.getTime())) {
-        return date.toLocaleDateString("cs-CZ", {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric'
-        });
-      }
-    } catch (error) {
-      // If parsing fails, clean up the string
+    // Remove day abbreviations (po, út, st, čt, pá, so, ne, pon, úte, stř, čtv, pát, sob, ned)
+    cleaned = cleaned.replace(/\b(po|pon|út|úte|st|stř|čt|čtv|pá|pát|so|sob|ne|ned|ušt)\w*$/i, '').trim();
+
+    // Remove extra spaces around dots (e.g., "30. 09. 2025" -> "30.09.2025")
+    cleaned = cleaned.replace(/\s*\.\s*/g, '.');
+
+    // Try to parse as date and reformat consistently to DD.MM.YYYY
+    const datePattern = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/;
+    const match = cleaned.match(datePattern);
+
+    if (match) {
+      const day = match[1].padStart(2, '0');
+      const month = match[2].padStart(2, '0');
+      const year = match[3];
+      return `${day}.${month}.${year}`;
     }
 
-    // Remove common suffixes that might be added
-    return trimmed.replace(/ušt\w*$/i, '').trim();
+    // If not matching expected format, try parsing as Date
+    try {
+      const date = new Date(cleaned);
+      if (!isNaN(date.getTime())) {
+        const day = date.getDate().toString().padStart(2, '0');
+        const month = (date.getMonth() + 1).toString().padStart(2, '0');
+        const year = date.getFullYear();
+        return `${day}.${month}.${year}`;
+      }
+    } catch (error) {
+      // If parsing fails, return cleaned string
+    }
+
+    return cleaned;
   };
 
   const existingTodoList = normalizeValue(existing.todoList);
@@ -434,11 +449,11 @@ function formatDate(dateString: string): string {
     if (isNaN(date.getTime())) {
       return "";
     }
-    return date.toLocaleDateString("cs-CZ", {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    });
+    // Format as DD.MM.YYYY without spaces
+    const day = date.getDate().toString().padStart(2, '0');
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}.${month}.${year}`;
   } catch (error) {
     return "";
   }
@@ -448,10 +463,16 @@ function formatDateTime(dateString: string): string {
   if (!dateString) return "";
   try {
     const date = new Date(dateString);
-    return date.toLocaleDateString("cs-CZ") + " " + date.toLocaleTimeString("cs-CZ", {
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    if (isNaN(date.getTime())) {
+      return dateString;
+    }
+    // Format as DD.MM.YYYY HH:MM without spaces around dots
+    const day = date.getDate().toString().padStart(2, '0');
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const year = date.getFullYear();
+    const hours = date.getHours().toString().padStart(2, '0');
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+    return `${day}.${month}.${year} ${hours}:${minutes}`;
   } catch (error) {
     return dateString;
   }
