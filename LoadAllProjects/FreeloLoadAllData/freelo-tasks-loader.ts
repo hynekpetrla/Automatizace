@@ -1,6 +1,4 @@
 // Freelo API credentials and configuration
-const FREELO_KEY = "FbdalK5fngLMYmJJkCsTIOzX1WR96QlHUV9RcmyDKtV";
-const FREELO_EMAIL = "petrla@sabservis.cz";
 const PROJECT_IDS = [60686, 282320];
 const EXCLUDED_TODOLISTS = ["9. Zrušené a zamítnuté projekty", "7. Plánované projekty_XXX"];
 

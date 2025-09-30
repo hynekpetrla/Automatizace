@@ -44,6 +44,12 @@ async function main(workbook: ExcelScript.Workbook, webhookPayloadString: string
 
     console.log(`Processing task_edited for task ID: ${taskId}`);
 
+    // Skip subtasks - only process parent tasks
+    if (taskData.parent_task_id !== null) {
+      console.log(`Skipping task ${taskId} - it's a subtask (parent_task_id: ${taskData.parent_task_id})`);
+      return { success: true, message: "Skipping subtask" };
+    }
+
     // Extract new values from webhook
     const newValues = extractTaskValues(taskData);
 
@@ -65,8 +71,8 @@ async function main(workbook: ExcelScript.Workbook, webhookPayloadString: string
       return { success: true, message: "No changes detected" };
     }
 
-    // Log changes to Changes table
-    logChanges(workbook, taskId, changes, existingTask, newValues, bodyData.author.fullname);
+    // Log changes to Changes table and get the change records
+    const changeRecords = logChanges(workbook, taskId, changes, existingTask, newValues, bodyData.author.fullname);
 
     // Update task in Freelo db table
     updateTask(workbook, taskId, newValues);
@@ -75,7 +81,8 @@ async function main(workbook: ExcelScript.Workbook, webhookPayloadString: string
     return {
       success: true,
       message: `Changes logged for task ${taskId}`,
-      changes: changes
+      changes: changes,
+      changeRecords: changeRecords
     };
 
   } catch (error) {
@@ -238,8 +245,9 @@ function logChanges(
   existing: TaskRecord,
   newValues: TaskRecord,
   authorName: string
-): void {
+): ChangeRecord[] {
   let worksheet = workbook.getWorksheet("Changes");
+  const changeRecords: ChangeRecord[] = [];
 
   // Create worksheet if it doesn't exist
   if (!worksheet) {
@@ -250,18 +258,20 @@ function logChanges(
   // Only log if there are actual changes to todoList or planovaneSpusteni
   if (!changes.todoList.changed && !changes.planovaneSpusteni.changed) {
     console.log("No changes to todoList or planovaneSpusteni - skipping log");
-    return;
+    return changeRecords;
   }
 
   // Find the last row
   const dataRange: ExcelScript.Range | undefined = worksheet.getUsedRange();
   const lastRow: number = dataRange ? dataRange.getRowCount() + 1 : 2;
 
+  const currentDateTime = formatDateTime(new Date().toISOString());
+
   // Create separate records for each change
   if (changes.todoList.changed) {
     const todoListChange = [
       taskId,
-      formatDateTime(new Date().toISOString()),
+      currentDateTime,
       newValues.nazev,  // Current name for reference
       existing.todoList,  // Old value
       newValues.todoList, // New value
@@ -271,6 +281,17 @@ function logChanges(
     ];
     const todoListRange = worksheet.getRange(`A${lastRow}:H${lastRow}`);
     todoListRange.setValues([todoListChange]);
+
+    changeRecords.push({
+      id: taskId,
+      datumAktualizace: currentDateTime,
+      nazev: newValues.nazev,
+      todoListPuvodni: existing.todoList,
+      todoListNovy: newValues.todoList,
+      planovaneSpusteniPuvodni: "",
+      planovaneSpusteniNovy: "",
+      zmenil: authorName
+    });
   }
 
   // If both changed, add planovaneSpusteni change to next row
@@ -278,7 +299,7 @@ function logChanges(
     const nextRow = changes.todoList.changed ? lastRow + 1 : lastRow;
     const planovaneChange = [
       taskId,
-      formatDateTime(new Date().toISOString()),
+      currentDateTime,
       newValues.nazev,  // Current name for reference
       "",  // Empty for todoList columns
       "",
@@ -288,7 +309,20 @@ function logChanges(
     ];
     const planovaneRange = worksheet.getRange(`A${nextRow}:H${nextRow}`);
     planovaneRange.setValues([planovaneChange]);
+
+    changeRecords.push({
+      id: taskId,
+      datumAktualizace: currentDateTime,
+      nazev: newValues.nazev,
+      todoListPuvodni: "",
+      todoListNovy: "",
+      planovaneSpusteniPuvodni: existing.planovaneSpusteni,
+      planovaneSpusteniNovy: newValues.planovaneSpusteni,
+      zmenil: authorName
+    });
   }
+
+  return changeRecords;
 }
 
 function updateTask(
@@ -517,6 +551,17 @@ interface TaskRecord {
   todoList: string;
   nazev: string;
   planovaneSpusteni: string;
+}
+
+interface ChangeRecord {
+  id: number;
+  datumAktualizace: string;
+  nazev: string;
+  todoListPuvodni: string;
+  todoListNovy: string;
+  planovaneSpusteniPuvodni: string;
+  planovaneSpusteniNovy: string;
+  zmenil: string;
 }
 
 interface ChangeDetails {

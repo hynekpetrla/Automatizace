@@ -1,66 +1,153 @@
-// Excel to Google Sheets Sync
-// Synchronizuje data z externího Excel souboru (přes Power Automate) do Google Sheets tabulky ChangesP
+// Excel to Excel Sync
+// Synchronizuje data z externího Excel souboru (přes Power Automate) do jiného Excel sešitu
+// Může také přijímat data přímo z webhook trackeru pro přidání změn do Excel tabulky
 
-async function main(workbook: ExcelScript.Workbook, excelTableData: ExternalTableData): Promise<SyncResult> {
+function main(workbook: ExcelScript.Workbook, inputData?: object) {
   try {
-    console.log("Starting Excel to Google Sheets synchronization");
-    console.log(`Received data from Power Automate: ${JSON.stringify(excelTableData).substring(0, 200)}...`);
+    console.log("Starting Excel to Excel synchronization");
+    console.log(`Received data from Power Automate: ${JSON.stringify(inputData).substring(0, 200)}...`);
 
-    // Validovat vstupní data
-    if (!excelTableData || !excelTableData.value || !Array.isArray(excelTableData.value)) {
-      console.log("Invalid input data structure");
-      return {
+    // Check for missing input data
+    if (!inputData) {
+      console.log("No input data received");
+      const errorResult: SyncResult = {
         success: false,
-        error: "Invalid input data from Power Automate",
+        error: "No input data received",
         rowCount: 0
       };
+      return errorResult;
     }
 
-    const rows = excelTableData.value;
-    console.log(`Found ${rows.length} rows from external Excel table`);
+    let processedData: ExcelData;
+    let isWebhookData = false;
 
-    if (rows.length === 0) {
-      console.log("No data rows to process");
-      return {
+    // Check if this is webhook data or table data
+    const dataObj: InputData = inputData as InputData;
+    const changeRecords: ChangeRecord[] | undefined = dataObj.changeRecords;
+    const value: TableRow[] | undefined = dataObj.value;
+
+    if (changeRecords && Array.isArray(changeRecords)) {
+      // This is data from webhook tracker
+      console.log("Processing webhook change data");
+      isWebhookData = true;
+
+      if (changeRecords.length === 0) {
+        console.log("No change records in webhook data");
+        const errorResult: SyncResult = {
+          success: false,
+          error: "No change records found",
+          rowCount: 0
+        };
+        return errorResult;
+      }
+
+      // Process webhook change records
+      processedData = processWebhookData(changeRecords);
+    } else if (value && Array.isArray(value)) {
+      // This is regular table data
+      const rows: TableRow[] = value;
+      console.log(`Found ${rows.length} rows from external Excel table`);
+
+      if (rows.length === 0) {
+        console.log("No data rows to process");
+        const errorResult: SyncResult = {
+          success: false,
+          error: "No data found in source table",
+          rowCount: 0
+        };
+        return errorResult;
+      }
+
+      // Zpracovat data z Power Automate
+      processedData = processExternalData(rows);
+    } else {
+      // Invalid data structure
+      console.log("Invalid input data structure - no value or changeRecords found");
+      const errorResult: SyncResult = {
         success: false,
-        error: "No data found in source table",
+        error: "Invalid input data structure",
         rowCount: 0
       };
+      return errorResult;
     }
 
-    // Zpracovat data z Power Automate
-    const processedData = processExternalData(rows);
+    // Připravit data pro Excel tabulku
+    const excelData = formatDataForExcel(processedData);
 
-    // Připravit data pro Google Sheets
-    const sheetsData = formatDataForGoogleSheets(processedData);
+    console.log("Data prepared for Excel");
+    console.log(`Headers: ${excelData.headers.length} columns`);
+    console.log(`Data rows: ${excelData.rows.length}`);
 
-    console.log("Data prepared for Google Sheets");
-    console.log(`Headers: ${sheetsData.headers.length} columns`);
-    console.log(`Data rows: ${sheetsData.rows.length}`);
+    // Zapsat data přímo do Excel tabulky
+    const writeResult = writeDataToWorksheet(workbook, excelData, isWebhookData);
 
-    // Vrátit data pro Power Automate
-    // Power Automate flow pak:
-    // 1. Vymaže existující data v Google Sheets tabulce ChangesP
-    // 2. Vloží nová data
-    return {
+    if (!writeResult.success) {
+      console.log(`Error writing to Excel: ${writeResult.error}`);
+      const errorResult: SyncResult = {
+        success: false,
+        error: writeResult.error || "Failed to write data to Excel",
+        rowCount: 0
+      };
+      return errorResult;
+    }
+
+    console.log(`Successfully wrote ${excelData.rows.length} rows to Excel worksheet`);
+
+    // Vrátit výsledek pro Power Automate
+    const result: SyncResult = {
       success: true,
-      message: "Data ready for Google Sheets",
-      rowCount: sheetsData.rows.length,
-      headers: sheetsData.headers,
-      data: sheetsData.rows
+      message: writeResult.message || (isWebhookData ? "New change records added to Excel" : "Data replaced in Excel"),
+      rowCount: excelData.rows.length,
+      headers: excelData.headers,
+      data: excelData.rows,
+      isAppend: isWebhookData
     };
+
+    return result;
 
   } catch (error) {
     console.log(`Error during synchronization: ${error}`);
-    return {
+    const errorResult: SyncResult = {
       success: false,
-      error: (error as Error).message,
+      error: String(error),
       rowCount: 0
     };
+    return errorResult;
   }
 }
 
-function processExternalData(rows: any[]): ExcelData {
+function processWebhookData(changeRecords: ChangeRecord[]): ExcelData {
+  const dataRows: RowData[] = [];
+
+  for (const record of changeRecords) {
+    dataRows.push({
+      id: String(record.id),
+      datumAktualizace: record.datumAktualizace,
+      nazev: record.nazev,
+      todoListPuvodni: record.todoListPuvodni,
+      todoListNovy: record.todoListNovy,
+      planovaneSpusteniPuvodni: record.planovaneSpusteniPuvodni,
+      planovaneSpusteniNovy: record.planovaneSpusteniNovy,
+      zmenil: record.zmenil
+    });
+  }
+
+  return {
+    headers: [
+      "ID",
+      "Datum aktualizace",
+      "Název",
+      "ToDo list - Původní",
+      "ToDo list - Nový",
+      "Plánované spuštění - Původní",
+      "Plánované spuštění - Nový",
+      "Změnil"
+    ],
+    rows: dataRows
+  };
+}
+
+function processExternalData(rows: TableRow[]): ExcelData {
   const dataRows: RowData[] = [];
 
   for (const row of rows) {
@@ -137,10 +224,10 @@ function processExternalData(rows: any[]): ExcelData {
 
 function getExcelTableData(workbook: ExcelScript.Workbook): ExcelData | null {
   // Najít worksheet s daty
-  const worksheet = workbook.getWorksheet("Changes");
+  const worksheet: ExcelScript.Worksheet | undefined = workbook.getWorksheet("ChangesP");
 
   if (!worksheet) {
-    console.log("Worksheet 'Changes' not found, trying to find table by name");
+    console.log("Worksheet 'ChangesP' not found, trying to find table by name");
 
     // Zkusit najít tabulku napříč všemi worksheety
     const tables = workbook.getTables();
@@ -280,7 +367,7 @@ function mapColumns(headers: string[]): ColumnMapping {
   };
 }
 
-function formatValue(value: any): string {
+function formatValue(value: string | number | boolean | Date | null | undefined): string {
   if (value === null || value === undefined) {
     return "";
   }
@@ -323,9 +410,97 @@ function formatDateTime(dateString: string): string {
   }
 }
 
-function formatDataForGoogleSheets(excelData: ExcelData): GoogleSheetsData {
-  // Definovat hlavičky pro Google Sheets tabulku ChangesP
-  const sheetsHeaders = [
+function writeDataToWorksheet(
+  workbook: ExcelScript.Workbook,
+  data: ExcelOutputData,
+  isAppend: boolean
+): { success: boolean; message?: string; error?: string } {
+  try {
+    // Najít nebo vytvořit worksheet ChangesP
+    let worksheet = workbook.getWorksheet("ChangesP");
+
+    if (!worksheet) {
+      console.log("Creating new worksheet 'ChangesP'");
+      worksheet = workbook.addWorksheet("ChangesP");
+    }
+
+    if (isAppend) {
+      // Přidat data na konec existující tabulky
+      const usedRange = worksheet.getUsedRange();
+
+      if (!usedRange) {
+        // Prázdný worksheet - přidat hlavičky a data
+        console.log("Empty worksheet, adding headers and data");
+
+        // Přidat hlavičky
+        const headerRange = worksheet.getRange("A1:H1");
+        headerRange.setValues([data.headers]);
+        headerRange.getFormat().getFill().setColor("#4472C4");
+        headerRange.getFormat().getFont().setColor("white");
+        headerRange.getFormat().getFont().setBold(true);
+
+        // Přidat data
+        if (data.rows.length > 0) {
+          const dataRange = worksheet.getRange(`A2:H${1 + data.rows.length}`);
+          dataRange.setValues(data.rows);
+        }
+      } else {
+        // Přidat data na konec
+        const lastRow = usedRange.getRowCount() + 1;
+        console.log(`Appending data starting at row ${lastRow}`);
+
+        if (data.rows.length > 0) {
+          const dataRange = worksheet.getRange(`A${lastRow}:H${lastRow + data.rows.length - 1}`);
+          dataRange.setValues(data.rows);
+        }
+      }
+
+      return {
+        success: true,
+        message: `Added ${data.rows.length} rows to ChangesP worksheet`
+      };
+
+    } else {
+      // Nahradit všechna data
+      console.log("Replacing all data in worksheet");
+
+      // Vymazat existující data
+      const usedRange = worksheet.getUsedRange();
+      if (usedRange) {
+        usedRange.clear();
+      }
+
+      // Přidat hlavičky
+      const headerRange = worksheet.getRange("A1:H1");
+      headerRange.setValues([data.headers]);
+      headerRange.getFormat().getFill().setColor("#4472C4");
+      headerRange.getFormat().getFont().setColor("white");
+      headerRange.getFormat().getFont().setBold(true);
+
+      // Přidat data
+      if (data.rows.length > 0) {
+        const dataRange = worksheet.getRange(`A2:H${1 + data.rows.length}`);
+        dataRange.setValues(data.rows);
+      }
+
+      return {
+        success: true,
+        message: `Replaced all data with ${data.rows.length} rows in ChangesP worksheet`
+      };
+    }
+
+  } catch (error) {
+    console.log(`Error writing to worksheet: ${error}`);
+    return {
+      success: false,
+      error: String(error)
+    };
+  }
+}
+
+function formatDataForExcel(sourceData: ExcelData): ExcelOutputData {
+  // Definovat hlavičky pro Excel tabulku ChangesP
+  const excelHeaders = [
     "ID",
     "Datum aktualizace",
     "Název",
@@ -336,8 +511,8 @@ function formatDataForGoogleSheets(excelData: ExcelData): GoogleSheetsData {
     "Změnil"
   ];
 
-  // Převést data do formátu pole polí pro Google Sheets
-  const sheetsRows = excelData.rows.map(row => [
+  // Převést data do formátu pole polí pro Excel
+  const excelRows = sourceData.rows.map(row => [
     row.id,
     row.datumAktualizace,
     row.nazev,
@@ -349,16 +524,42 @@ function formatDataForGoogleSheets(excelData: ExcelData): GoogleSheetsData {
   ]);
 
   return {
-    headers: sheetsHeaders,
-    rows: sheetsRows
+    headers: excelHeaders,
+    rows: excelRows
   };
 }
 
 // Interfaces
 
+// Kombinovaný typ pro vstupní data
+interface InputData {
+  // Properties from ExternalTableData
+  value?: TableRow[];
+  "@odata.context"?: string;
+  "@odata.count"?: number;
+
+  // Properties from WebhookChangeData
+  success?: boolean;
+  message?: string;
+  changeRecords?: ChangeRecord[];
+  changes?: {
+    hasChanges: boolean;
+    todoList?: {
+      changed: boolean;
+      oldValue: string;
+      newValue: string;
+    };
+    planovaneSpusteni?: {
+      changed: boolean;
+      oldValue: string;
+      newValue: string;
+    };
+  };
+}
+
 // Struktura dat z Power Automate "List rows present in a table"
 interface ExternalTableData {
-  value: any[];  // Pole řádků z Excel tabulky
+  value: TableRow[];  // Pole řádků z Excel tabulky
   "@odata.context"?: string;
   "@odata.count"?: number;
 }
@@ -379,9 +580,38 @@ interface ExcelData {
   rows: RowData[];
 }
 
-interface GoogleSheetsData {
+interface ExcelOutputData {
   headers: string[];
-  rows: string[][];
+  rows: (string | number)[][];
+}
+
+// Type for table row data
+interface TableRow {
+  ID?: string | number;
+  id?: string | number;
+  "Datum aktualizace"?: string;
+  datum_aktualizace?: string;
+  datumAktualizace?: string;
+  "Název"?: string;
+  Nazev?: string;
+  nazev?: string;
+  name?: string;
+  "ToDo list - Původní"?: string;
+  "ToDo list Původní"?: string;
+  todoListPuvodni?: string;
+  "ToDo list - Nový"?: string;
+  "ToDo list Nový"?: string;
+  todoListNovy?: string;
+  "Plánované spuštění - Původní"?: string;
+  "Plánované spuštění Původní"?: string;
+  planovaneSpusteniPuvodni?: string;
+  "Plánované spuštění - Nový"?: string;
+  "Plánované spuštění Nový"?: string;
+  planovaneSpusteniNovy?: string;
+  "Změnil"?: string;
+  Zmenil?: string;
+  zmenil?: string;
+  author?: string;
 }
 
 interface ColumnMapping {
@@ -401,5 +631,24 @@ interface SyncResult {
   error?: string;
   rowCount: number;
   headers?: string[];
-  data?: string[][];
+  data?: (string | number)[][];
+  isAppend?: boolean;
+}
+
+// Data from webhook tracker
+interface WebhookChangeData {
+  success: boolean;
+  message?: string;
+  changeRecords?: ChangeRecord[];
+}
+
+interface ChangeRecord {
+  id: number;
+  datumAktualizace: string;
+  nazev: string;
+  todoListPuvodni: string;
+  todoListNovy: string;
+  planovaneSpusteniPuvodni: string;
+  planovaneSpusteniNovy: string;
+  zmenil: string;
 }
