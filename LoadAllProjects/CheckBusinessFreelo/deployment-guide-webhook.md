@@ -332,27 +332,33 @@ Value: (Dynamic content) → triggerBody()?['type']
 - `stream: false` - Synchronní odpověď
 - Není potřeba API klíč (interní API)
 
-### 3.8 Parse AI Response
+### 3.8 Parse AI Response Output (wrapper)
 
 1. **+ New step** → **Parse JSON**
-2. **Název:** `Parse_AI_Response`
-3. **Content:** `body('Call_AI_Analysis')?['choices']?[0]?['message']?['content']`
+2. **Název:** `Parse_JSON_AI_Output`
+3. **Content:** `@{body('Call_AI_Analysis')}`
 4. **Schema:**
 
 ```json
 {
   "type": "object",
   "properties": {
-    "has_issues": { "type": "boolean" },
-    "severity": { "type": "string" },
-    "issues": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "category": { "type": "string" },
-          "description": { "type": "string" },
-          "recommendation": { "type": "string" }
+    "body": {
+      "type": "object",
+      "properties": {
+        "choices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "object",
+                "properties": {
+                  "content": { "type": "string" }
+                }
+              }
+            }
+          }
         }
       }
     }
@@ -360,26 +366,41 @@ Value: (Dynamic content) → triggerBody()?['type']
 }
 ```
 
-**Poznámka:** Odpověď má stejnou strukturu jako OpenAI API (`choices[0].message.content`).
+**Poznámka:** ai.mydock.cz vrací stejnou strukturu jako OpenAI API.
 
-### 3.9 Compose Combined Data
+### 3.9 Compose AI Response Content
 
-**⚠️ ZJEDNODUŠENÍ: Vytvoříme 1 JSON objekt s vším**
+**Nejdřív vytvoříme pomocnou proměnnou pro AI response**
 
 1. **+ New step** → **Compose**
-2. **Název:** `Compose_Complete_Data`
+2. **Název:** `Compose_Content`
 3. **Inputs:**
 
-```json
-{
-  "taskDetail": @{body('Parse_Task_Detail')},
-  "aiResponse": @{body('Parse_AI_Response')}
-}
+```
+@{outputs('Parse_JSON_AI_Output')?['body']?['choices'][0]?['message']?['content']}
 ```
 
-**Vysvětlení:** Office Script dostane vše najednou a sám rozhodne, co udělat.
+**Vysvětlení:** Extrahuje pouze content z AI response (JSON string s has_issues, severity, issues).
 
-### 3.10 Write to Excel (VŽDY - i když není problém)
+### 3.10 Compose Combined JSON
+
+**Nyní spojíme taskDetail + aiResponse do jednoho JSON objektu**
+
+1. **+ New step** → **Compose**
+2. **Název:** `Compose_Complete_JSON`
+3. **Inputs:**
+
+```
+@{json(concat('{"taskDetail":', string(body('HTTP_Task_Freelo_Detail')), ',"aiResponse":', string(outputs('Compose_Content')), '}'))}
+```
+
+**Vysvětlení:**
+- Manuálně vytvoříme JSON string spojením obou částí
+- `concat()` spojí stringy do validního JSON formátu
+- `json()` parsuje výsledný string na objekt
+- Power Automate pak tento objekt převede na JSON string pro Excel
+
+### 3.11 Write to Excel (VŽDY - i když není problém)
 
 **Excel Script sám rozhodne, zda zapsat do listu**
 
@@ -392,20 +413,20 @@ Value: (Dynamic content) → triggerBody()?['type']
 7. **dataJson** (jediný parametr):
 
 ```
-@{string(outputs('Compose_Complete_Data'))}
+@{string(outputs('Compose_Complete_JSON'))}
 ```
 
 **⚠️ DŮLEŽITÉ:**
-- Použijte `string(outputs('Compose_Complete_Data'))` - musí být string
-- Office Script parsuje JSON string uvnitř funkce
+- Použijte `string(outputs('Compose_Complete_JSON'))` - musí být JSON string
+- Office Script parsuje JSON string uvnitř funkce pomocí `JSON.parse()`
 
 **💡 Výhody:**
-- ✅ Pouze 1 parametr (celý JSON objekt)
+- ✅ Pouze 1 parametr (celý JSON objekt jako string)
 - ✅ Žádná Condition v Power Automate
 - ✅ Excel Script řeší vše (parsing, kontrola has_issues, zápis)
 - ✅ Jednodušší údržba
 
-### 3.11 Response HTTP 200
+### 3.12 Response HTTP 200
 
 1. **+ New step** → **Response**
 2. **Status Code:** `200`
@@ -415,12 +436,13 @@ Value: (Dynamic content) → triggerBody()?['type']
 {
   "status": "success",
   "task_id": @{variables('varTaskId')},
-  "has_issues": @{body('Parse_AI_Response')?['has_issues']},
-  "issues_count": @{length(body('Parse_AI_Response')?['issues'])}
+  "processed_at": "@{utcNow()}"
 }
 ```
 
-### 3.12 Uložení Flow
+**Poznámka:** Response vrací pouze základní info - detaily jsou už v Excelu.
+
+### 3.13 Uložení Flow
 
 1. Klikněte **Save**
 2. Zkontrolujte, že všechny kroky jsou zelené
