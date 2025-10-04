@@ -123,6 +123,7 @@ function processWebhookData(changeRecords: ChangeRecord[]): ExcelData {
     dataRows.push({
       id: String(record.id),
       datumAktualizace: record.datumAktualizace,
+      typZmeny: record.typZmeny || "",
       nazev: record.nazev,
       todoListPuvodni: record.todoListPuvodni,
       todoListNovy: record.todoListNovy,
@@ -136,6 +137,7 @@ function processWebhookData(changeRecords: ChangeRecord[]): ExcelData {
     headers: [
       "ID",
       "Datum aktualizace",
+      "Typ změny",
       "Název",
       "ToDo list - Původní",
       "ToDo list - Nový",
@@ -164,6 +166,12 @@ function processExternalData(rows: TableRow[]): ExcelData {
         row["Datum aktualizace"] ||
         row["datum_aktualizace"] ||
         row.datumAktualizace ||
+        ""
+      ),
+      typZmeny: formatValue(
+        row["Typ změny"] ||
+        row["typ_zmeny"] ||
+        row.typZmeny ||
         ""
       ),
       nazev: formatValue(
@@ -211,6 +219,7 @@ function processExternalData(rows: TableRow[]): ExcelData {
     headers: [
       "ID",
       "Datum aktualizace",
+      "Typ změny",
       "Název",
       "ToDo list - Původní",
       "ToDo list - Nový",
@@ -276,6 +285,7 @@ function getExcelTableData(workbook: ExcelScript.Workbook): ExcelData | null {
     dataRows.push({
       id: formatValue(row[columnMap.id]),
       datumAktualizace: formatValue(row[columnMap.datumAktualizace]),
+      typZmeny: formatValue(row[columnMap.typZmeny]),
       nazev: formatValue(row[columnMap.nazev]),
       todoListPuvodni: formatValue(row[columnMap.todoListPuvodni]),
       todoListNovy: formatValue(row[columnMap.todoListNovy]),
@@ -326,6 +336,7 @@ function getDataFromTable(table: ExcelScript.Table): ExcelData | null {
     dataRows.push({
       id: formatValue(row[columnMap.id]),
       datumAktualizace: formatValue(row[columnMap.datumAktualizace]),
+      typZmeny: formatValue(row[columnMap.typZmeny]),
       nazev: formatValue(row[columnMap.nazev]),
       todoListPuvodni: formatValue(row[columnMap.todoListPuvodni]),
       todoListNovy: formatValue(row[columnMap.todoListNovy]),
@@ -358,6 +369,7 @@ function mapColumns(headers: string[]): ColumnMapping {
   return {
     id: findColumn(["id", "ID"]),
     datumAktualizace: findColumn(["datum aktualizace", "datum", "aktualizace", "updated"]),
+    typZmeny: findColumn(["typ změny", "typ zmeny", "type"]),
     nazev: findColumn(["název", "nazev", "name", "úkol"]),
     todoListPuvodni: findColumn(["todo list - původní", "todo list původní", "todo původní", "list původní"]),
     todoListNovy: findColumn(["todo list - nový", "todo list nový", "todo nový", "list nový"]),
@@ -433,7 +445,7 @@ function writeDataToWorksheet(
         console.log("Empty worksheet, adding headers and data");
 
         // Přidat hlavičky
-        const headerRange = worksheet.getRange("A1:H1");
+        const headerRange = worksheet.getRange("A1:I1");
         headerRange.setValues([data.headers]);
         headerRange.getFormat().getFill().setColor("#4472C4");
         headerRange.getFormat().getFont().setColor("white");
@@ -441,7 +453,7 @@ function writeDataToWorksheet(
 
         // Přidat data
         if (data.rows.length > 0) {
-          const dataRange = worksheet.getRange(`A2:H${1 + data.rows.length}`);
+          const dataRange = worksheet.getRange(`A2:I${1 + data.rows.length}`);
           dataRange.setValues(data.rows);
         }
       } else {
@@ -450,7 +462,7 @@ function writeDataToWorksheet(
         console.log(`Appending data starting at row ${lastRow}`);
 
         if (data.rows.length > 0) {
-          const dataRange = worksheet.getRange(`A${lastRow}:H${lastRow + data.rows.length - 1}`);
+          const dataRange = worksheet.getRange(`A${lastRow}:I${lastRow + data.rows.length - 1}`);
           dataRange.setValues(data.rows);
         }
       }
@@ -471,7 +483,7 @@ function writeDataToWorksheet(
       }
 
       // Přidat hlavičky
-      const headerRange = worksheet.getRange("A1:H1");
+      const headerRange = worksheet.getRange("A1:I1");
       headerRange.setValues([data.headers]);
       headerRange.getFormat().getFill().setColor("#4472C4");
       headerRange.getFormat().getFont().setColor("white");
@@ -479,7 +491,7 @@ function writeDataToWorksheet(
 
       // Přidat data
       if (data.rows.length > 0) {
-        const dataRange = worksheet.getRange(`A2:H${1 + data.rows.length}`);
+        const dataRange = worksheet.getRange(`A2:I${1 + data.rows.length}`);
         dataRange.setValues(data.rows);
       }
 
@@ -503,6 +515,7 @@ function formatDataForExcel(sourceData: ExcelData): ExcelOutputData {
   const excelHeaders = [
     "ID",
     "Datum aktualizace",
+    "Typ změny",
     "Název",
     "ToDo list - Původní",
     "ToDo list - Nový",
@@ -515,6 +528,7 @@ function formatDataForExcel(sourceData: ExcelData): ExcelOutputData {
   const excelRows = sourceData.rows.map(row => [
     row.id,
     row.datumAktualizace,
+    row.typZmeny || "",
     row.nazev,
     row.todoListPuvodni,
     row.todoListNovy,
@@ -567,6 +581,7 @@ interface ExternalTableData {
 interface RowData {
   id: string;
   datumAktualizace: string;
+  typZmeny?: string;
   nazev: string;
   todoListPuvodni: string;
   todoListNovy: string;
@@ -592,6 +607,9 @@ interface TableRow {
   "Datum aktualizace"?: string;
   datum_aktualizace?: string;
   datumAktualizace?: string;
+  "Typ změny"?: string;
+  typ_zmeny?: string;
+  typZmeny?: string;
   "Název"?: string;
   Nazev?: string;
   nazev?: string;
@@ -617,6 +635,7 @@ interface TableRow {
 interface ColumnMapping {
   id: number;
   datumAktualizace: number;
+  typZmeny: number;
   nazev: number;
   todoListPuvodni: number;
   todoListNovy: number;
@@ -645,6 +664,7 @@ interface WebhookChangeData {
 interface ChangeRecord {
   id: number;
   datumAktualizace: string;
+  typZmeny?: string;
   nazev: string;
   todoListPuvodni: string;
   todoListNovy: string;

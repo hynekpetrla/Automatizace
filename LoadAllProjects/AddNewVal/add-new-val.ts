@@ -238,6 +238,39 @@ function compareTaskValues(existing: TaskRecord, newValues: TaskRecord): ChangeD
   return changes;
 }
 
+function isLastRowIdentical(
+  worksheet: ExcelScript.Worksheet,
+  newRow: (string | number | boolean)[]
+): boolean {
+  const dataRange: ExcelScript.Range | undefined = worksheet.getUsedRange();
+
+  // If no data or only headers, it's not identical
+  if (!dataRange || dataRange.getRowCount() <= 1) {
+    return false;
+  }
+
+  const values: (string | number | boolean)[][] = dataRange.getValues();
+  const lastRowIndex = values.length - 1;
+  const lastRow = values[lastRowIndex];
+
+  // Compare columns: ID (0), Typ změny (2), Název (3), ToDo list původní (4),
+  // ToDo list nový (5), Plánované spuštění původní (6), Plánované spuštění nový (7)
+  // Skip: Datum aktualizace (1) and Změnil (8)
+  const columnsToCompare = [0, 2, 3, 4, 5, 6, 7];
+
+  for (const colIndex of columnsToCompare) {
+    const lastValue = String(lastRow[colIndex] || "").trim();
+    const newValue = String(newRow[colIndex] || "").trim();
+
+    if (lastValue !== newValue) {
+      return false;
+    }
+  }
+
+  console.log("Last row is identical to new row - skipping");
+  return true;
+}
+
 function logChanges(
   workbook: ExcelScript.Workbook,
   taskId: number,
@@ -272,6 +305,7 @@ function logChanges(
     const todoListChange = [
       taskId,
       currentDateTime,
+      "ToDo list",  // Typ změny
       newValues.nazev,  // Current name for reference
       existing.todoList,  // Old value
       newValues.todoList, // New value
@@ -279,19 +313,26 @@ function logChanges(
       "",
       authorName  // Who made the change
     ];
-    const todoListRange = worksheet.getRange(`A${lastRow}:H${lastRow}`);
-    todoListRange.setValues([todoListChange]);
 
-    changeRecords.push({
-      id: taskId,
-      datumAktualizace: currentDateTime,
-      nazev: newValues.nazev,
-      todoListPuvodni: existing.todoList,
-      todoListNovy: newValues.todoList,
-      planovaneSpusteniPuvodni: "",
-      planovaneSpusteniNovy: "",
-      zmenil: authorName
-    });
+    // Check if last row is identical (ignoring datetime and author)
+    if (!isLastRowIdentical(worksheet, todoListChange)) {
+      const todoListRange = worksheet.getRange(`A${lastRow}:I${lastRow}`);
+      todoListRange.setValues([todoListChange]);
+
+      changeRecords.push({
+        id: taskId,
+        datumAktualizace: currentDateTime,
+        typZmeny: "ToDo list",
+        nazev: newValues.nazev,
+        todoListPuvodni: existing.todoList,
+        todoListNovy: newValues.todoList,
+        planovaneSpusteniPuvodni: "",
+        planovaneSpusteniNovy: "",
+        zmenil: authorName
+      });
+    } else {
+      console.log(`Skipping duplicate TodoList change for task ${taskId}`);
+    }
   }
 
   // If both changed, add planovaneSpusteni change to next row
@@ -300,26 +341,34 @@ function logChanges(
     const planovaneChange = [
       taskId,
       currentDateTime,
+      "Plánované spuštění",  // Typ změny
       newValues.nazev,  // Current name for reference
-      "",  // Empty for todoList columns
-      "",
+      existing.todoList,  // Original TODO list value
+      "",  // Empty for new todoList column
       existing.planovaneSpusteni,  // Old value
       newValues.planovaneSpusteni,  // New value
       authorName  // Who made the change
     ];
-    const planovaneRange = worksheet.getRange(`A${nextRow}:H${nextRow}`);
-    planovaneRange.setValues([planovaneChange]);
 
-    changeRecords.push({
-      id: taskId,
-      datumAktualizace: currentDateTime,
-      nazev: newValues.nazev,
-      todoListPuvodni: "",
-      todoListNovy: "",
-      planovaneSpusteniPuvodni: existing.planovaneSpusteni,
-      planovaneSpusteniNovy: newValues.planovaneSpusteni,
-      zmenil: authorName
-    });
+    // Check if last row is identical (ignoring datetime and author)
+    if (!isLastRowIdentical(worksheet, planovaneChange)) {
+      const planovaneRange = worksheet.getRange(`A${nextRow}:I${nextRow}`);
+      planovaneRange.setValues([planovaneChange]);
+
+      changeRecords.push({
+        id: taskId,
+        datumAktualizace: currentDateTime,
+        typZmeny: "Plánované spuštění",
+        nazev: newValues.nazev,
+        todoListPuvodni: existing.todoList,
+        todoListNovy: "",
+        planovaneSpusteniPuvodni: existing.planovaneSpusteni,
+        planovaneSpusteniNovy: newValues.planovaneSpusteni,
+        zmenil: authorName
+      });
+    } else {
+      console.log(`Skipping duplicate Planovane Spusteni change for task ${taskId}`);
+    }
   }
 
   return changeRecords;
@@ -433,6 +482,7 @@ function logNewTaskCreation(
     const todoListNewRecord = [
       taskId,
       formatDateTime(new Date().toISOString()),
+      "ToDo list",  // Typ změny
       newValues.nazev,
       "", // Empty for original value
       newValues.todoList, // New value
@@ -440,7 +490,7 @@ function logNewTaskCreation(
       "",
       authorName
     ];
-    const todoListRange = worksheet.getRange(`A${lastRow}:H${lastRow}`);
+    const todoListRange = worksheet.getRange(`A${lastRow}:I${lastRow}`);
     todoListRange.setValues([todoListNewRecord]);
     lastRow++;
   }
@@ -461,6 +511,7 @@ function setupChangesWorksheet(worksheet: ExcelScript.Worksheet): void {
   const headers = [
     "ID",
     "Datum aktualizace",
+    "Typ změny",
     "Název",
     "ToDo list - Původní",
     "ToDo list - Nový",
@@ -469,7 +520,7 @@ function setupChangesWorksheet(worksheet: ExcelScript.Worksheet): void {
     "Změnil"
   ];
 
-  const headerRow = worksheet.getRange("A1:H1");
+  const headerRow = worksheet.getRange("A1:I1");
   headerRow.setValues([headers]);
   headerRow.getFormat().getFill().setColor("#E74C3C");
   headerRow.getFormat().getFont().setColor("white");
@@ -556,6 +607,7 @@ interface TaskRecord {
 interface ChangeRecord {
   id: number;
   datumAktualizace: string;
+  typZmeny?: string;
   nazev: string;
   todoListPuvodni: string;
   todoListNovy: string;
