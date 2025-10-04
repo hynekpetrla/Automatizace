@@ -28,26 +28,47 @@ async function main(workbook: ExcelScript.Workbook, webhookPayloadString: string
     // Log the type for debugging
     console.log(`Event type: ${bodyData.type}`);
 
-    // Check if it's a task_edited event
+    // Check if it's a task_edited or task_finished event
     if (!bodyData.type) {
       console.log("Missing event type in payload");
       return { success: false, error: "Missing event type in payload" };
     }
 
-    if (bodyData.type !== "task_edited") {
+    if (bodyData.type !== "task_edited" && bodyData.type !== "task_finished") {
       console.log(`Skipping webhook type: ${bodyData.type}`);
-      return { success: true, message: "Not a task_edited event" };
+      return { success: true, message: "Not a task_edited or task_finished event" };
     }
 
     const taskData: WebhookTaskData = bodyData.data;
     const taskId: number = taskData.id;
 
-    console.log(`Processing task_edited for task ID: ${taskId}`);
+    console.log(`Processing ${bodyData.type} for task ID: ${taskId}`);
 
     // Skip subtasks - only process parent tasks
     if (taskData.parent_task_id !== null) {
       console.log(`Skipping task ${taskId} - it's a subtask (parent_task_id: ${taskData.parent_task_id})`);
       return { success: true, message: "Skipping subtask" };
+    }
+
+    // Handle task_finished event
+    if (bodyData.type === "task_finished") {
+      console.log(`Task ${taskId} finished`);
+      const existingTask = getExistingTask(workbook, taskId);
+
+      if (!existingTask) {
+        console.log(`Task ${taskId} not found in database, skipping finish event`);
+        return { success: true, message: "Task not in database, skipping" };
+      }
+
+      // Log task completion
+      const changeRecords = logTaskCompletion(workbook, taskId, existingTask, bodyData.author.fullname);
+
+      console.log(`Successfully logged completion for task ${taskId}`);
+      return {
+        success: true,
+        message: `Task ${taskId} marked as completed`,
+        changeRecords: changeRecords
+      };
     }
 
     // Extract new values from webhook
@@ -269,6 +290,65 @@ function isLastRowIdentical(
 
   console.log("Last row is identical to new row - skipping");
   return true;
+}
+
+function logTaskCompletion(
+  workbook: ExcelScript.Workbook,
+  taskId: number,
+  existingTask: TaskRecord,
+  authorName: string
+): ChangeRecord[] {
+  let worksheet = workbook.getWorksheet("Changes");
+  const changeRecords: ChangeRecord[] = [];
+
+  // Create worksheet if it doesn't exist
+  if (!worksheet) {
+    worksheet = workbook.addWorksheet("Changes");
+    setupChangesWorksheet(worksheet);
+  }
+
+  // Find the last row
+  const dataRange: ExcelScript.Range | undefined = worksheet.getUsedRange();
+  const lastRow: number = dataRange ? dataRange.getRowCount() + 1 : 2;
+
+  const currentDateTime = formatDateTime(new Date().toISOString());
+
+  // Create completion record
+  const completionChange = [
+    taskId,
+    currentDateTime,
+    "Dokončeno",  // Typ změny
+    existingTask.nazev,  // Current name for reference
+    existingTask.todoList,  // Original TODO list value
+    "Dokončeno",  // New value
+    "",  // Empty for planovaneSpusteni columns
+    "",
+    authorName  // Who made the change
+  ];
+
+  // Check if last row is identical (ignoring datetime and author)
+  if (!isLastRowIdentical(worksheet, completionChange)) {
+    const completionRange = worksheet.getRange(`A${lastRow}:I${lastRow}`);
+    completionRange.setValues([completionChange]);
+
+    changeRecords.push({
+      id: taskId,
+      datumAktualizace: currentDateTime,
+      typZmeny: "Dokončeno",
+      nazev: existingTask.nazev,
+      todoListPuvodni: existingTask.todoList,
+      todoListNovy: "Dokončeno",
+      planovaneSpusteniPuvodni: "",
+      planovaneSpusteniNovy: "",
+      zmenil: authorName
+    });
+
+    console.log(`Logged task completion for task ${taskId}`);
+  } else {
+    console.log(`Skipping duplicate completion change for task ${taskId}`);
+  }
+
+  return changeRecords;
 }
 
 function logChanges(
