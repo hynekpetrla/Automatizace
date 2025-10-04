@@ -9,16 +9,17 @@ Před začátkem ověřte, že máte:
 - ✅ **Freelo účet** s administrátorským přístupem k projektům
 - ✅ **Microsoft 365** s Power Automate Premium (nebo Standard)
 - ✅ **OneDrive for Business** nebo **SharePoint**
-- ✅ **OpenAI API klíč** nebo **Azure OpenAI** přístup
+- ✅ **Přístup k ai.mydock.cz** (interní AI API)
 - ✅ **Oprávnění** vytvářet Power Automate Flow a webhooky
 
 ## Časová náročnost
 
+- ⏱️ **AI API (ai.mydock.cz):** 5 minut
 - ⏱️ **Excel a Office Script:** 10 minut
-- ⏱️ **Power Automate Flow:** 30 minut
+- ⏱️ **Power Automate Flow:** 20 minut (jednodušší díky 1 HTTP requestu!)
 - ⏱️ **Freelo Webhooks:** 10 minut
 - ⏱️ **Testování:** 10 minut
-- ⏱️ **Celkem:** ~60 minut
+- ⏱️ **Celkem:** ~55 minut
 
 ---
 
@@ -34,38 +35,35 @@ Před začátkem ověřte, že máte:
 
 ---
 
-## Krok 1: Příprava AI API (10 minut)
+## Krok 1: Příprava AI API (5 minut)
 
-### Varianta A: OpenAI API
+### 1.1 Nahrání systémového promptu na ai.mydock.cz
 
-#### 1.1 Vytvoření OpenAI účtu
-1. Jděte na https://platform.openai.com/signup
-2. Zaregistrujte se nebo se přihlaste
-3. Přejděte na **API keys**: https://platform.openai.com/api-keys
-4. Klikněte **Create new secret key**
-5. **Zkopírujte klíč** (začíná `sk-...`) - už se nezobrazí znovu!
+1. Přihlaste se na **https://ai.mydock.cz**
+2. Přejděte do sekce **Models** nebo **Assistants**
+3. Najděte model **`freelo-issue-checker`**
+4. Otevřete soubor: [ai-system-prompt.txt](ai-system-prompt.txt)
+5. **Zkopírujte celý obsah** do pole **System Prompt** / **Instructions**
+6. Uložte změny
 
-#### 1.2 Nastavení billing
-1. Přejděte na **Billing**: https://platform.openai.com/account/billing
-2. Přidejte platební metodu
-3. Nastavte spending limit: $10-20/měsíc
+**Model:** `gpt-4o-mini` (přes interní API)
+**Endpoint:** `https://ai.mydock.cz/api/chat/completions`
 
-**Odhadované náklady (webhook-based):**
-- GPT-4: ~$0.03 za úkol
-- GPT-3.5-Turbo: ~$0.002 za úkol
-- **Pouze aktivní úkoly** = výrazně nižší náklady než polling!
+**Výhody interního API:**
+- ✅ Bez OpenAI účtu a billing
+- ✅ Centrální správa promptu na ai.mydock.cz
+- ✅ Model `freelo-issue-checker` předpřipravený
+- ✅ Jednoduchý 1 HTTP request
+- ✅ Podpora `{{CONTEXT_DATA}}` variable
 
-### Varianta B: Azure OpenAI
+**⚠️ Poznámka:** Systémový prompt z [ai-system-prompt.txt](ai-system-prompt.txt) obsahuje:
+- SAB firemní pravidla pro Freelo
+- Povinná pole podle projektu (SAB projekty, SAB vývoj I./II.)
+- Workflow kontroly
+- Specifické agendy (myBRIK, pilotní provoz)
+- Integrace Freelo ↔ Jira
 
-#### 1.1 Vytvoření Azure OpenAI resource
-1. V Azure Portal vytvořte **Azure OpenAI Service**
-2. Nasaďte model: `gpt-4` nebo `gpt-35-turbo`
-3. Zkopírujte:
-   - **Endpoint:** `https://your-resource.openai.azure.com`
-   - **API Key** (z Keys and Endpoint)
-   - **Deployment name** (např. `gpt-4`)
-
-**✅ Checkpoint:** Máte AI API klíč uložený
+**✅ Checkpoint:** Model `freelo-issue-checker` má aktualizovaný systémový prompt
 
 ---
 
@@ -76,8 +74,9 @@ Před začátkem ověřte, že máte:
 1. Otevřete **Excel Online**: https://office.com/launch/excel
 2. **Nový prázdný sešit**
 3. Pojmenujte: `FreeloProblemy.xlsx`
-4. **Uložit jako** → OneDrive for Business
+4. **Uložit jako** → OneDrive for Business nebo SharePoint
    - Doporučená cesta: `/Documents/Freelo/FreeloProblemy.xlsx`
+   - Nebo SharePoint: `/sites/VášSite/Shared Documents/FreeloProblemy.xlsx`
 
 ### 2.2 Vytvoření listu
 
@@ -121,7 +120,9 @@ Před začátkem ověřte, že máte:
 
 ---
 
-## Krok 3: Vytvoření Power Automate Flow (30 minut)
+## Krok 3: Vytvoření Power Automate Flow (20 minut)
+
+**⭐ Jednoduchý Flow s 1 AI HTTP requestem!**
 
 ### 3.1 Vytvoření nového Flow
 
@@ -141,7 +142,7 @@ V triggeru **When a HTTP request is received**:
 
 ```json
 {
-  "type": "comment_added",
+  "type": "comment_created",
   "created_at": "2024-10-04T10:30:00+02:00",
   "author": {
     "id": 134181,
@@ -194,28 +195,27 @@ Type: String
 Value: <VÁŠ_FREELO_EMAIL>
 ```
 
-#### 3. varOpenAiApiKey
-```
-Name: varOpenAiApiKey
-Type: String
-Value: <VÁŠ_OPENAI_API_KEY>
-```
-
-#### 4. varExcelFileLocation
+#### 3. varExcelFileLocation
 ```
 Name: varExcelFileLocation
 Type: String
 Value: /Documents/Freelo/FreeloProblemy.xlsx
 ```
 
-#### 5. varTaskId
+#### 4. varTaskId
 ```
 Name: varTaskId
 Type: Integer
-Value: (Dynamic content) → triggerBody()?['data']?['id']
+Value: @{coalesce(triggerBody()?['data']?['task']?['id'], triggerBody()?['data']?['id'])}
 ```
 
-#### 6. varEventType
+**⚠️ DŮLEŽITÉ:** Struktura Task ID se liší podle typu události:
+- `comment_created`: Task ID je v `data.task.id`
+- `task_created/task_edited`: Task ID je v `data.id`
+
+Proto používáme `coalesce()` který vrátí první non-null hodnotu.
+
+#### 5. varEventType (volitelné - pro filtrování)
 ```
 Name: varEventType
 Type: String
@@ -292,96 +292,52 @@ Value: (Dynamic content) → triggerBody()?['type']
 }
 ```
 
-### 3.7 Compose AI Prompt
+### 3.7 Volání AI API (ai.mydock.cz)
 
-1. **+ New step** → **Compose**
-2. **Název:** `Compose_AI_Prompt`
-3. **Inputs:** Vložte (použijte Dynamic content pro @ výrazy):
-
-```
-Analyzuj následující úkol z projektového systému a identifikuj problémy:
-
-ÚKOL:
-- ID: <Dynamic: Body id>
-- Název: <Dynamic: Body name>
-- Popis: <Dynamic: Body comment content>
-- Přiřazeno: <Dynamic: coalesce(Body worker fullname, 'Nepřiřazeno')>
-- Termín: <Dynamic: coalesce(Body due_date, 'Není stanoven')>
-- Vytvořeno: <Dynamic: Body date_add>
-- Projekt: <Dynamic: Body project name>
-- Tasklist: <Dynamic: Body tasklist name>
-- Počet komentářů: <Dynamic: Body comments_count>
-
-KONTROLUJ:
-1. Chybějící informace (pracovník, termín, popis)
-2. Nejasná komunikace
-3. Nestandardnosti
-
-ODPOVĚĎ VE FORMÁTU JSON:
-{
-  "has_issues": true/false,
-  "severity": "low" | "medium" | "high",
-  "issues": [
-    {
-      "category": "chybějící_informace" | "komunikace" | "nestandardnost",
-      "description": "Popis",
-      "recommendation": "Doporučení"
-    }
-  ]
-}
-```
-
-**💡 Tip:** Pro `coalesce` použijte Expression editor.
-
-### 3.8 Call AI API
-
-#### Pro OpenAI:
+**⭐ JEDNODUCHÝ 1 HTTP REQUEST - Žádný OpenAI účet!**
 
 1. **+ New step** → **HTTP**
-2. **Method:** `POST`
-3. **URI:** `https://api.openai.com/v1/chat/completions`
-4. **Headers:**
-   - `Authorization`: `concat('Bearer ', variables('varOpenAiApiKey'))`
+2. **Název akce:** `Call_AI_Analysis`
+3. **Method:** `POST`
+4. **URI:** `https://ai.mydock.cz/api/chat/completions`
+5. **Headers:**
    - `Content-Type`: `application/json`
-5. **Body:**
+6. **Body:**
 
 ```json
 {
-  "model": "gpt-4-turbo-preview",
-  "temperature": 0.3,
-  "max_tokens": 1000,
-  "response_format": { "type": "json_object" },
-  "messages": [
-    {
-      "role": "system",
-      "content": "Jsi expertní projektový manažer. Odpovídej pouze JSON."
-    },
-    {
-      "role": "user",
-      "content": "@{outputs('Compose_AI_Prompt')}"
-    }
-  ]
+  "stream": false,
+  "chat_id": "local",
+  "model": "freelo-issue-checker",
+  "messages": [],
+  "params": {
+    "reasoning_effort": "minimal"
+  },
+  "features": {
+    "image_generation": false,
+    "code_interpreter": false,
+    "web_search": false,
+    "dictation": false
+  },
+  "variables": {
+    "{{CONTEXT_DATA}}": "@{string(body('Parse_Task_Detail'))}"
+  },
+  "tool_ids": []
 }
 ```
 
-#### Pro Azure OpenAI:
+**Vysvětlení:**
+- `model: freelo-issue-checker` - Váš předpřipravený model s promptem
+- `variables.{{CONTEXT_DATA}}` - Task Detail JSON jako string
+- `stream: false` - Synchronní odpověď
+- Není potřeba API klíč (interní API)
 
-```
-Method: POST
-URI: https://<YOUR-RESOURCE>.openai.azure.com/openai/deployments/<DEPLOYMENT>/chat/completions?api-version=2024-02-15-preview
-
-Headers:
-  - api-key: @{variables('varOpenAiApiKey')}
-  - Content-Type: application/json
-
-Body: (stejný jako OpenAI, ale bez "model")
-```
-
-### 3.9 Parse AI Response
+### 3.8 Parse AI Response
 
 1. **+ New step** → **Parse JSON**
-2. **Content:** (Dynamic) → `body('HTTP_AI')?['choices']?[0]?['message']?['content']`
-3. **Schema:**
+2. **Název:** `Parse_AI_Response`
+3. **Content:** `body('Call_AI_Analysis')?['choices']?[0]?['message']?['content']`
+4. **Schema:**
 
 ```json
 {
@@ -404,43 +360,54 @@ Body: (stejný jako OpenAI, ale bez "model")
 }
 ```
 
-### 3.10 Condition: If Issues Found
+**Poznámka:** Odpověď má stejnou strukturu jako OpenAI API (`choices[0].message.content`).
 
-1. **+ New step** → **Condition**
-2. **Název:** `Check_If_Issues_Found`
-3. **Condition:**
-   - Pole: (Dynamic) `body('Parse_AI_Response')?['has_issues']`
-   - Operátor: `is equal to`
-   - Hodnota: `true`
+### 3.9 Compose Combined Data
 
-#### True branch: Write to Excel
+**⚠️ ZJEDNODUŠENÍ: Vytvoříme 1 JSON objekt s vším**
 
-1. **Add an action** → **Excel Online (Business)**
+1. **+ New step** → **Compose**
+2. **Název:** `Compose_Complete_Data`
+3. **Inputs:**
+
+```json
+{
+  "taskDetail": @{body('Parse_Task_Detail')},
+  "aiResponse": @{body('Parse_AI_Response')}
+}
+```
+
+**Vysvětlení:** Office Script dostane vše najednou a sám rozhodne, co udělat.
+
+### 3.10 Write to Excel (VŽDY - i když není problém)
+
+**Excel Script sám rozhodne, zda zapsat do listu**
+
+1. **+ New step** → **Excel Online (Business)**
 2. **Action:** Run script
 3. **Location:** OneDrive for Business
 4. **Document Library:** OneDrive
 5. **File:** (Browse) → Vyberte `FreeloProblemy.xlsx`
 6. **Script:** `FreeloProblemLogger`
-7. **Script Parameters (JSON):**
+7. **dataJson** (jediný parametr):
 
-```json
-{
-  "taskId": @{body('Parse_Task_Detail')?['id']},
-  "taskName": "@{body('Parse_Task_Detail')?['name']}",
-  "projectName": "@{body('Parse_Task_Detail')?['project']?['name']}",
-  "tasklistName": "@{body('Parse_Task_Detail')?['tasklist']?['name']}",
-  "workerName": "@{coalesce(body('Parse_Task_Detail')?['worker']?['fullname'], 'Nepřiřazeno')}",
-  "severity": "@{body('Parse_AI_Response')?['severity']}",
-  "issues": @{body('Parse_AI_Response')?['issues']},
-  "projectId": @{body('Parse_Task_Detail')?['project']?['id']}
-}
 ```
+@{string(outputs('Compose_Complete_Data'))}
+```
+
+**⚠️ DŮLEŽITÉ:**
+- Použijte `string(outputs('Compose_Complete_Data'))` - musí být string
+- Office Script parsuje JSON string uvnitř funkce
+
+**💡 Výhody:**
+- ✅ Pouze 1 parametr (celý JSON objekt)
+- ✅ Žádná Condition v Power Automate
+- ✅ Excel Script řeší vše (parsing, kontrola has_issues, zápis)
+- ✅ Jednodušší údržba
 
 ### 3.11 Response HTTP 200
 
-⚠️ **Důležité:** Musí být na konci Flow (mimo Condition)!
-
-1. **+ New step** (mimo Condition) → **Response**
+1. **+ New step** → **Response**
 2. **Status Code:** `200`
 3. **Body:**
 
@@ -448,7 +415,8 @@ Body: (stejný jako OpenAI, ale bez "model")
 {
   "status": "success",
   "task_id": @{variables('varTaskId')},
-  "has_issues": @{coalesce(body('Parse_AI_Response')?['has_issues'], false)}
+  "has_issues": @{body('Parse_AI_Response')?['has_issues']},
+  "issues_count": @{length(body('Parse_AI_Response')?['issues'])}
 }
 ```
 
@@ -482,8 +450,8 @@ Pro každý projekt, který chcete monitorovat:
 **Konfigurace:**
 - **URL:** Vložte Power Automate HTTP POST URL (z Kroku 3.3)
 - **Události:**
-  - ☑️ `comment_added` ✅ Doporučeno
-  - ☑️ `task_added` ✅ Doporučeno
+  - ☑️ `comment_created` ✅ Doporučeno
+  - ☑️ `task_created` ✅ Doporučeno
   - ☐ `task_edited` (generuje mnoho notifikací)
 - **Aktivní:** ☑️ Ano
 
@@ -659,9 +627,9 @@ Opakujte kroky 4.2-4.3 pro každý projekt.
 
 Monitorujte jen nejdůležitější projekty místo všech.
 
-### Strategie 2: Pouze comment_added
+### Strategie 2: Pouze comment_created
 
-Vypněte `task_added` a `task_edited` události.
+Vypněte `task_created` a `task_edited` události.
 
 ### Strategie 3: GPT-3.5-Turbo
 

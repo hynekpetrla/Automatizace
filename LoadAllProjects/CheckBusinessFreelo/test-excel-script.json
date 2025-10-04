@@ -1,0 +1,37 @@
+{
+  "taskDetail": {
+    "id": 9909080,
+    "name": "Implementovat OAuth 2.0 autentikaci",
+    "project": {
+      "id": 60686,
+      "name": "SAB projekty - Backend"
+    },
+    "tasklist": {
+      "name": "V řešení"
+    },
+    "worker": {
+      "fullname": "Jan Novák"
+    }
+  },
+  "aiResponse": {
+    "has_issues": true,
+    "severity": "high",
+    "issues": [
+      {
+        "category": "povinná_pole",
+        "description": "Chybí povinné pole 'PM' (required pro projekt SAB projekty)",
+        "recommendation": "Doplnit 'PM' - přiřadit projektového manažera (např. Petra Svobodová)"
+      },
+      {
+        "category": "povinná_pole",
+        "description": "Chybí povinné pole 'Hrubý odhad' (required pro projekt SAB projekty)",
+        "recommendation": "Doplnit 'Hrubý odhad' v hodinách (např. 16h)"
+      },
+      {
+        "category": "komunikace",
+        "description": "Popis neobsahuje akceptační kritéria",
+        "recommendation": "Doplnit konkrétní požadavky: Google login, Microsoft login, JWT tokens"
+      }
+    ]
+  }
+}

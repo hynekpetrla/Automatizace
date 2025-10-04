@@ -4,40 +4,69 @@
  * Zaznamenává problémy nalezené AI analýzou úkolů z Freela do Excel souboru
  *
  * @param workbook - Excel workbook
- * @param problemData - Data o problému z Power Automate
+ * @param dataJson - JSON string s Task Detail + AI Response
  */
 
-interface ProblemData {
-  taskId: number;
-  taskName: string;
-  projectName: string;
-  tasklistName: string;
-  workerName: string;
-  severity: string;
-  issues: Array<{
-    category: string;
-    description: string;
-    recommendation: string;
-  }>;
-  projectId: number;
+interface CompleteData {
+  taskDetail: {
+    id: number;
+    name: string;
+    project: {
+      id: number;
+      name: string;
+    };
+    tasklist: {
+      name: string;
+    };
+    worker?: {
+      fullname: string;
+    };
+  };
+  aiResponse: {
+    has_issues: boolean;
+    severity: string;
+    issues: Array<{
+      category: string;
+      description: string;
+      recommendation: string;
+    }>;
+  };
 }
 
-function main(workbook: ExcelScript.Workbook, problemData: ProblemData) {
-  console.log(`Processing task ${problemData.taskId}: ${problemData.taskName}`);
+function main(workbook: ExcelScript.Workbook, dataJson: string) {
+  try {
+    // Parse JSON string na objekt
+    const data: CompleteData = JSON.parse(dataJson);
 
-  // Získat nebo vytvořit list "FreeloProblemy"
-  const sheet = getOrCreateSheet(workbook, "FreeloProblemy");
+    console.log(`Processing task ${data.taskDetail.id}: ${data.taskDetail.name}`);
 
-  // Inicializovat hlavičky pokud list je prázdný
-  initializeHeaders(sheet);
+    // Pokud AI nenašla problémy, nic nezapisuj
+    if (!data.aiResponse.has_issues || data.aiResponse.issues.length === 0) {
+      console.log(`No issues found for task ${data.taskDetail.id}`);
+      return;
+    }
 
-  // Přidat řádky pro každý problém
-  addProblems(sheet, problemData);
+    // Získat nebo vytvořit list "FreeloProblemy"
+    const sheet = getOrCreateSheet(workbook, "FreeloProblemy");
 
-  // Auto-fit sloupce pro lepší čitelnost
-  sheet.getUsedRange().getFormat().autofitColumns();
+    // Inicializovat hlavičky pokud list je prázdný
+    initializeHeaders(sheet);
 
-  console.log(`Successfully logged ${problemData.issues.length} issue(s) for task ${problemData.taskId}`);
+    // Přidat řádky pro každý problém
+    addProblems(sheet, data);
+
+    // Auto-fit sloupce pro lepší čitelnost
+    const usedRange = sheet.getUsedRange();
+    if (usedRange) {
+      usedRange.getFormat().autofitColumns();
+    }
+
+    console.log(`Successfully logged ${data.aiResponse.issues.length} issue(s) for task ${data.taskDetail.id}`);
+
+  } catch (error) {
+    console.log(`Error processing data: ${error}`);
+    throw new Error(`Failed to process data: ${error}`);
+  }
 }
 
 /**
@@ -96,22 +125,30 @@ function initializeHeaders(sheet: ExcelScript.Worksheet): void {
 /**
  * Přidá řádky s problémy do tabulky
  */
-function addProblems(sheet: ExcelScript.Worksheet, problemData: ProblemData): void {
+function addProblems(sheet: ExcelScript.Worksheet, data: CompleteData): void {
   const usedRange = sheet.getUsedRange();
   const lastRow = usedRange ? usedRange.getRowCount() : 1;
 
-  problemData.issues.forEach((issue, index) => {
+  const taskId = data.taskDetail.id;
+  const taskName = data.taskDetail.name;
+  const projectName = data.taskDetail.project.name;
+  const projectId = data.taskDetail.project.id;
+  const tasklistName = data.taskDetail.tasklist.name;
+  const workerName = data.taskDetail.worker?.fullname || "Nepřiřazeno";
+  const severity = data.aiResponse.severity;
+
+  data.aiResponse.issues.forEach((issue, index) => {
     const row = lastRow + index;
-    const taskLink = `https://app.freelo.io/project/${problemData.projectId}/task/${problemData.taskId}`;
+    const taskLink = `https://app.freelo.io/project/${projectId}/task/${taskId}`;
 
     const rowData = [
       formatCurrentDateTime(),
-      problemData.taskId,
-      problemData.taskName,
-      problemData.projectName,
-      problemData.tasklistName,
-      problemData.workerName || "Nepřiřazeno",
-      translateSeverity(problemData.severity),
+      taskId,
+      taskName,
+      projectName,
+      tasklistName,
+      workerName,
+      translateSeverity(severity),
       translateCategory(issue.category),
       issue.description,
       issue.recommendation,
@@ -124,7 +161,7 @@ function addProblems(sheet: ExcelScript.Worksheet, problemData: ProblemData): vo
     dataRange.setValues([rowData]);
 
     // Formátování závažnosti s barvou
-    applySeverityFormatting(sheet, row, problemData.severity);
+    applySeverityFormatting(sheet, row, severity);
 
     // Formátování linku jako hyperlink
     formatLinkColumn(sheet, row, taskLink);
@@ -169,6 +206,11 @@ function translateSeverity(severity: string): string {
 function translateCategory(category: string): string {
   const translations: { [key: string]: string } = {
     "chybějící_informace": "Chybějící informace",
+    "povinná_pole": "Povinná pole",
+    "workflow": "Workflow",
+    "specifická_agenda": "Specifická agenda",
+    "předávání": "Předávání",
+    "integrace": "Integrace",
     "komunikace": "Komunikace",
     "nestandardnost": "Nestandardnost",
     "nekonzistence": "Nekonzistence"
@@ -233,66 +275,23 @@ function formatCategoryColumn(sheet: ExcelScript.Worksheet, row: number, categor
   const format = categoryCell.getFormat();
 
   // Lehké zvýraznění podle kategorie
-  switch (category.toLowerCase()) {
-    case "chybějící_informace":
-      format.getFill().setColor("#FFE6E6"); // Světle červená
-      break;
-    case "komunikace":
-      format.getFill().setColor("#E6F3FF"); // Světle modrá
-      break;
-    case "nestandardnost":
-      format.getFill().setColor("#FFF4E6"); // Světle oranžová
-      break;
-    case "nekonzistence":
-      format.getFill().setColor("#F3E6FF"); // Světle fialová
-      break;
+  const categoryLower = category.toLowerCase();
+
+  if (categoryLower === "chybějící_informace" || categoryLower === "povinná_pole") {
+    format.getFill().setColor("#FFE6E6"); // Světle červená
+  } else if (categoryLower === "komunikace") {
+    format.getFill().setColor("#E6F3FF"); // Světle modrá
+  } else if (categoryLower === "nestandardnost") {
+    format.getFill().setColor("#FFF4E6"); // Světle oranžová
+  } else if (categoryLower === "nekonzistence") {
+    format.getFill().setColor("#F3E6FF"); // Světle fialová
+  } else if (categoryLower === "workflow") {
+    format.getFill().setColor("#FFF9E6"); // Světle béžová
+  } else if (categoryLower === "specifická_agenda") {
+    format.getFill().setColor("#E6FFED"); // Světle zelená
+  } else if (categoryLower === "předávání") {
+    format.getFill().setColor("#FFE6F0"); // Světle růžová
+  } else if (categoryLower === "integrace") {
+    format.getFill().setColor("#F0E6FF"); // Světle fialovo-modrá
   }
-}
-
-/**
- * Vytvoří statistický přehled (volitelné, zavolat samostatně)
- */
-function updateStatistics(workbook: ExcelScript.Workbook) {
-  const problemsSheet = workbook.getWorksheet("FreeloProblemy");
-  if (!problemsSheet) {
-    console.log("FreeloProblemy sheet not found");
-    return;
-  }
-
-  const statsSheet = getOrCreateSheet(workbook, "Statistiky");
-
-  // Vyčistit existující data
-  const usedRange = statsSheet.getUsedRange();
-  if (usedRange) {
-    usedRange.clear();
-  }
-
-  // Nadpis
-  const titleRange = statsSheet.getRangeByIndexes(0, 0, 1, 2);
-  titleRange.setValues([["Freelo - Statistiky problémů", ""]]);
-  titleRange.merge(true);
-  const titleFormat = titleRange.getFormat();
-  titleFormat.getFont().setBold(true);
-  titleFormat.getFont().setSize(16);
-  titleFormat.getFill().setColor("#2E75B6");
-  titleFormat.getFont().setColor("white");
-
-  // Datum aktualizace
-  statsSheet.getRangeByIndexes(1, 0, 1, 1).setValues([["Aktualizace:"]]);
-  statsSheet.getRangeByIndexes(1, 1, 1, 1).setValues([[formatCurrentDateTime()]]);
-
-  // Celkový počet problémů
-  const dataRange = problemsSheet.getUsedRange();
-  if (!dataRange) {
-    return;
-  }
-
-  const totalProblems = dataRange.getRowCount() - 1; // -1 pro hlavičku
-  statsSheet.getRangeByIndexes(3, 0, 1, 1).setValues([["Celkem problémů:"]]);
-  statsSheet.getRangeByIndexes(3, 1, 1, 1).setValues([[totalProblems]]);
-
-  // Formátování
-  statsSheet.getRangeByIndexes(0, 0, 10, 2).getFormat().autofitColumns();
-
-  console.log("Statistics updated");
 }
