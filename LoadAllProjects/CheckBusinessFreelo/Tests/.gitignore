@@ -1,0 +1,23 @@
+# Node modules
+node_modules/
+
+# Environment variables
+.env
+
+# Test results
+CheckBusinessFreelo/Tests/results/
+
+# TypeScript
+*.js
+*.js.map
+!CheckBusinessFreelo/*.js
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,0 +1,17 @@
+{
+  "name": "freelo-prompt-tester",
+  "version": "1.0.0",
+  "description": "Testování AI promptů pro Business Freelo Quality Checker",
+  "scripts": {
+    "test": "ts-node test-runner.ts",
+    "test:case": "ts-node test-runner.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.0.0"
+  }
+}
