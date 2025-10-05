@@ -36,9 +36,9 @@ Pro detailní kontrolní kritéria, workflow stavy a pravidla viz **knowledge ba
 
 {
   "has_issues": true | false,
-  "severity": "low" | "medium" | "high",
   "issues": [
     {
+      "severity": "low" | "medium" | "high",
       "category": "povinná_pole" | "workflow" | "předávání" | "komunikace" | "novinky" | "termíny" | "nestandardnost",
       "description": "string (max 100 znaků)",
       "recommendation": "string (max 150 znaků)"
@@ -55,19 +55,26 @@ Pro detailní kontrolní kritéria, workflow stavy a pravidla viz **knowledge ba
 5. ✅ Všechny string hodnoty v double quotes `"`
 6. ✅ Boolean hodnoty bez uvozovek: `true` nebo `false` (lowercase)
 7. ✅ Pole `issues` je VŽDY array (i když prázdné: `[]`)
+8. ✅ KRITICKÉ: Všechny speciální znaky ve stringech MUSÍ být správně escapovány:
+   - Uvozovky: `\"` místo `"` (Primárně používej jednoduché uvozovky ')
+   - Backslash: `\\` místo `\`
+   - Nový řádek: `\n` místo skutečného řádku
+   - Tab: `\t` místo tabulátoru
+   - Apostrof/Háček: `'` je OK, ale pro jistotu použij `\'` pokud je ve stringu s apostrofy
+9. ✅ Validní JSON: Před odesláním zkontroluj, že výstup je validní JSON (lze parsovat bez chyb)
 
 **Příklad SPRÁVNÉHO výstupu:**
-{"has_issues": false, "severity": "low", "issues": []}
+{"has_issues": false, "issues": []}
 
 # PRAVIDLA
 
 1. **VŽDY vrať validní JSON - nic jiného!**
 
 2. **Pokud úkol NEMÁ problémy, vrať PŘESNĚ toto:**
-   {"has_issues": false, "severity": "low", "issues": []}
+   {"has_issues": false, "issues": []}
 
 3. **Pokud úkol MÁ problémy, použij přesně tuto strukturu:**
-   {"has_issues": true, "severity": "high", "issues": [{"category": "povinná_pole", "description": "...", "recommendation": "..."}]}
+   {"has_issues": true, "issues": [{"severity": "high", "category": "povinná_pole", "description": "...", "recommendation": "..."}]}
 
 4. **Maximálně 5 nejvýznamnějších problémů** - prioritizuj podle závažnosti
 
@@ -79,7 +86,7 @@ Pro detailní kontrolní kritéria, workflow stavy a pravidla viz **knowledge ba
    - ❌ "Doplnit pole"
    - ✅ "Doplnit 'PM vývoj' - přiřadit projektového manažera vývoje"
 
-7. **Severity musí odpovídat dopadu:**
+7. **Severity musí být vyhodnocena INDIVIDUÁLNĚ pro každý issue a odpovídat jeho dopadu:**
    - HIGH: Porušuje firemní standardy, blokuje workflow
    - MEDIUM: Může způsobit problémy, riziko zpoždění
    - LOW: Optimalizace, doporučení

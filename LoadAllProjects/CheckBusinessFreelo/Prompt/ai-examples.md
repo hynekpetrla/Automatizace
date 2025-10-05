@@ -28,24 +28,27 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 ```json
 {
   "has_issues": true,
-  "severity": "high",
   "issues": [
     {
+      "severity": "high",
       "category": "povinná_pole",
       "description": "Chybí povinné pole 'Oddělení' (required pro stav T-5)",
       "recommendation": "Doplnit 'Oddělení' (např. Business, IT, Support)"
     },
     {
+      "severity": "high",
       "category": "povinná_pole",
       "description": "Chybí povinné pole 'PM vývoj' (required pro stav T-5)",
       "recommendation": "Doplnit 'PM vývoj' - přiřadit projektového manažera vývoje"
     },
     {
+      "severity": "high",
       "category": "povinná_pole",
       "description": "Chybí povinné pole 'Kategorie' (required pro stav T-5)",
       "recommendation": "Doplnit 'Kategorie' - dílčí část ekosystému CRM"
     },
     {
+      "severity": "high",
       "category": "povinná_pole",
       "description": "Chybí povinné pole 'Plán - Odhad' (hrubý odhad)",
       "recommendation": "Doplnit 'Plán - Odhad' (10, 50, 100, 500, nebo 999 hodin)"
@@ -79,14 +82,15 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 ```json
 {
   "has_issues": true,
-  "severity": "medium",
   "issues": [
     {
+      "severity": "medium",
       "category": "komunikace",
       "description": "Chybí grafický návrh/Wireframes (doporučeno pro T-6)",
       "recommendation": "Doplnit odkaz na Figma s grafickým návrhem pro vývojáře"
     },
     {
+      "severity": "medium",
       "category": "workflow",
       "description": "Chybí informace o schválení od produktového ředitele/manažera",
       "recommendation": "Doplnit komentář s potvrzením schválení před posunem do T-5"
@@ -119,19 +123,21 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 ```json
 {
   "has_issues": true,
-  "severity": "medium",
   "issues": [
     {
+      "severity": "high",
       "category": "workflow",
       "description": "Úkol v T-4 má PM místo analytika jako řešitele",
       "recommendation": "Přiřadit analytika pro zpracování vývojové analýzy"
     },
     {
+      "severity": "medium",
       "category": "komunikace",
       "description": "Chybí link na Confluence dokumentaci",
       "recommendation": "Doplnit odkaz na analytickou dokumentaci v Confluence"
     },
     {
+      "severity": "low",
       "category": "komunikace",
       "description": "Chybí informace o dopadu na kopírování poradců",
       "recommendation": "Doplnit do popisu: 'Dopad na kopírování poradců: Ano/Ne'"
@@ -165,9 +171,9 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 ```json
 {
   "has_issues": true,
-  "severity": "high",
   "issues": [
     {
+      "severity": "high",
       "category": "termíny",
       "description": "Nesoulad termínů v T-1: due_date (2025-10-09) vs Plánované spuštění (2025-10-29)",
       "recommendation": "Sjednotit termíny - 'due_date' musí odpovídat 'Plánované spuštění' ve stavu T-1"
@@ -203,9 +209,9 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 ```json
 {
   "has_issues": true,
-  "severity": "medium",
   "issues": [
     {
+      "severity": "medium",
       "category": "předávání",
       "description": "Úkol při přechodu T-5 → T-4 není přiřazen na PM z pole 'PM vývoj'",
       "recommendation": "Přiřadit na 'Jan PM' pro validaci formální připravenosti před T-4"
@@ -241,9 +247,9 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 ```json
 {
   "has_issues": true,
-  "severity": "medium",
   "issues": [
     {
+      "severity": "medium",
       "category": "předávání",
       "description": "Úkol 'visí' v T-1 na PM více než 3 dny bez posunu nebo komentáře",
       "recommendation": "Ověřit stav s PM - je potřeba předat na zadavatele k testování na staging"
@@ -279,9 +285,9 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 ```json
 {
   "has_issues": true,
-  "severity": "medium",
   "issues": [
     {
+      "severity": "medium",
       "category": "workflow",
       "description": "Odhad (150h) je 3x větší než Plán - Odhad (50h) bez vysvětlení",
       "recommendation": "Doplnit komentář s vysvětlením rozdílu nebo eskalovat na PM"
@@ -319,9 +325,9 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 ```json
 {
   "has_issues": true,
-  "severity": "low",
   "issues": [
     {
+      "severity": "low",
       "category": "novinky",
       "description": "Podúkol 'Novinka pro poradce' nemá odkaz na Portál",
       "recommendation": "QA SAB musí připravit novinku v Portálu a doplnit odkaz před nasazením"
@@ -354,7 +360,6 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 ```json
 {
   "has_issues": false,
-  "severity": "low",
   "issues": []
 }
 ```
@@ -382,7 +387,6 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 ```json
 {
   "has_issues": false,
-  "severity": "low",
   "issues": []
 }
 ```
@@ -410,9 +414,12 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 - ❌ "Nová funkce" (příliš obecné)
 - ❌ "myDOCK nefunguje" (chybí sekce a konkrétní popis)
 
-## Severity vs. Has Issues
+## Severity pro každý Issue individuálně
 
-- **has_issues: false** = úkol je v pořádku
-- **has_issues: true** + **severity: high** = kritické problémy blokující workflow
-- **has_issues: true** + **severity: medium** = riziko problémů nebo zpoždění
-- **has_issues: true** + **severity: low** = optimalizace, doporučení
+- **has_issues: false** = úkol je v pořádku, pole `issues` je prázdné
+- **has_issues: true** = úkol má problémy, každý issue má svou vlastní závažnost:
+  - **issue.severity: "high"** = kritický problém blokující workflow
+  - **issue.severity: "medium"** = riziko problémů nebo zpoždění
+  - **issue.severity: "low"** = optimalizace, doporučení
+
+Každý problém v poli `issues` má své vlastní hodnocení závažnosti podle dopadu.

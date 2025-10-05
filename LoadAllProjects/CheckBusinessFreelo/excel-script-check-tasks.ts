@@ -24,8 +24,8 @@ interface CompleteData {
   };
   aiResponse: {
     has_issues: boolean;
-    severity: string;
     issues: Array<{
+      severity: string;
       category: string;
       description: string;
       recommendation: string;
@@ -35,8 +35,14 @@ interface CompleteData {
 
 function main(workbook: ExcelScript.Workbook, dataJson: string): void {
   try {
-    // Parse JSON string na objekt
-    const data: CompleteData = JSON.parse(dataJson);
+    // Parse JSON string na objekt, nebo použij přímo objekt (Power Automate může poslat objekt)
+    let data: CompleteData;
+    if (typeof dataJson === "string") {
+      data = JSON.parse(dataJson);
+    } else {
+      // Power Automate někdy posílá přímo objekt místo stringu
+      data = dataJson as unknown as CompleteData;
+    }
 
     console.log(`Processing task ${data.taskDetail.id}: ${data.taskDetail.name}`);
 
@@ -127,6 +133,9 @@ function initializeHeaders(sheet: ExcelScript.Worksheet): void {
   // Nastavit vlastní šířku sloupců
   applyColumnWidths(sheet);
 
+  // Nastavit data validaci pro sloupec H (Stav řešení)
+  applyDataValidation(sheet);
+
   console.log("Headers initialized");
 }
 
@@ -153,6 +162,26 @@ function applyColumnWidths(sheet: ExcelScript.Worksheet): void {
 }
 
 /**
+ * Aplikuje data validaci na sloupec H (Stav řešení)
+ */
+function applyDataValidation(sheet: ExcelScript.Worksheet): void {
+  // Získat celý sloupec H (od řádku 2 dolů, přeskočit hlavičku)
+  const validationRange = sheet.getRange("H:H");
+
+  // Vytvořit list validation rule
+  const validationRule: ExcelScript.ListDataValidation = {
+    inCellDropDown: true,
+    source: "='db'!$A$1:$A$10"
+  };
+
+  // Aplikovat validaci
+  const dataValidation = validationRange.getDataValidation();
+  dataValidation.setRule({
+    list: validationRule
+  });
+}
+
+/**
  * Přidá řádky s problémy do tabulky
  */
 function addProblems(sheet: ExcelScript.Worksheet, data: CompleteData): void {
@@ -162,7 +191,6 @@ function addProblems(sheet: ExcelScript.Worksheet, data: CompleteData): void {
   const projectId = data.taskDetail.project.id;
   const tasklistName = data.taskDetail.tasklist.name;
   const workerName = data.taskDetail.worker?.fullname || "Nepřiřazeno";
-  const severity = data.aiResponse.severity;
   const taskDetailJson = JSON.stringify(data.taskDetail);
 
   data.aiResponse.issues.forEach((issue) => {
@@ -185,7 +213,7 @@ function addProblems(sheet: ExcelScript.Worksheet, data: CompleteData): void {
       if (status === "Done") {
         console.log(`Re-adding Done task (not actually resolved): Task ${taskId}, Category ${issue.category}`);
         // Přidat jako nový řádek
-        addNewProblemRow(sheet, taskId, taskName, projectName, projectId, tasklistName, workerName, severity, issue, taskLink, taskDetailJson);
+        addNewProblemRow(sheet, taskId, taskName, projectName, projectId, tasklistName, workerName, issue, taskLink, taskDetailJson);
       } else {
         // Zvýšit počítadlo výskytů
         incrementOccurrenceCount(sheet, existingRow);
@@ -193,7 +221,7 @@ function addProblems(sheet: ExcelScript.Worksheet, data: CompleteData): void {
       }
     } else {
       // Nová položka
-      addNewProblemRow(sheet, taskId, taskName, projectName, projectId, tasklistName, workerName, severity, issue, taskLink, taskDetailJson);
+      addNewProblemRow(sheet, taskId, taskName, projectName, projectId, tasklistName, workerName, issue, taskLink, taskDetailJson);
     }
   });
 }
@@ -257,8 +285,7 @@ function addNewProblemRow(
   projectId: number,
   tasklistName: string,
   workerName: string,
-  severity: string,
-  issue: { category: string; description: string; recommendation: string },
+  issue: { severity: string; category: string; description: string; recommendation: string },
   taskLink: string,
   taskDetailJson: string
 ): void {
@@ -269,7 +296,7 @@ function addNewProblemRow(
     formatCurrentDateTime(),
     taskName,
     tasklistName,
-    translateSeverity(severity),
+    translateSeverity(issue.severity),
     translateCategory(issue.category),
     issue.description,
     issue.recommendation,
@@ -287,7 +314,7 @@ function addNewProblemRow(
   dataRange.setValues([rowData]);
 
   // Formátování závažnosti s barvou
-  applySeverityFormatting(sheet, lastRow, severity);
+  applySeverityFormatting(sheet, lastRow, issue.severity);
 
   // Formátování linku jako hyperlink
   formatLinkColumn(sheet, lastRow, taskLink);
