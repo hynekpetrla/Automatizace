@@ -33,7 +33,7 @@ interface CompleteData {
   };
 }
 
-function main(workbook: ExcelScript.Workbook, dataJson: string) {
+function main(workbook: ExcelScript.Workbook, dataJson: string): void {
   try {
     // Parse JSON string na objekt
     const data: CompleteData = JSON.parse(dataJson);
@@ -105,6 +105,7 @@ function initializeHeaders(sheet: ExcelScript.Worksheet): void {
     "Popis problému",
     "Doporučení",
     "Link",
+    "Počet výskytů",
     "Stav řešení"
   ];
 
@@ -126,9 +127,6 @@ function initializeHeaders(sheet: ExcelScript.Worksheet): void {
  * Přidá řádky s problémy do tabulky
  */
 function addProblems(sheet: ExcelScript.Worksheet, data: CompleteData): void {
-  const usedRange = sheet.getUsedRange();
-  const lastRow = usedRange ? usedRange.getRowCount() : 1;
-
   const taskId = data.taskDetail.id;
   const taskName = data.taskDetail.name;
   const projectName = data.taskDetail.project.name;
@@ -137,40 +135,135 @@ function addProblems(sheet: ExcelScript.Worksheet, data: CompleteData): void {
   const workerName = data.taskDetail.worker?.fullname || "Nepřiřazeno";
   const severity = data.aiResponse.severity;
 
-  data.aiResponse.issues.forEach((issue, index) => {
-    const row = lastRow + index;
-    const taskLink = `https://app.freelo.io/project/${projectId}/task/${taskId}`;
+  data.aiResponse.issues.forEach((issue) => {
+    const taskLink = `https://app.freelo.io/task/${taskId}`;
 
-    const rowData = [
-      formatCurrentDateTime(),
-      taskId,
-      taskName,
-      projectName,
-      tasklistName,
-      workerName,
-      translateSeverity(severity),
-      translateCategory(issue.category),
-      issue.description,
-      issue.recommendation,
-      taskLink,
-      "Nový"
-    ];
+    // Zkontrolovat duplicity
+    const existingRow = findDuplicateRow(sheet, taskId, issue.category, issue.description);
 
-    // Zapsat data do řádku
-    const dataRange = sheet.getRangeByIndexes(row, 0, 1, rowData.length);
-    dataRange.setValues([rowData]);
+    if (existingRow !== -1) {
+      // Našli jsme duplicitu
+      const statusCell = sheet.getRangeByIndexes(existingRow, 12, 1, 1);
+      const statusValue = statusCell.getValue();
+      const status = typeof statusValue === "string" ? statusValue : "";
 
-    // Formátování závažnosti s barvou
-    applySeverityFormatting(sheet, row, severity);
+      if (status === "Ignor") {
+        console.log(`Skipping ignored duplicate: Task ${taskId}, Category ${issue.category}`);
+        return;
+      }
 
-    // Formátování linku jako hyperlink
-    formatLinkColumn(sheet, row, taskLink);
-
-    // Formátování kategorie
-    formatCategoryColumn(sheet, row, issue.category);
-
-    console.log(`Added row ${row + 1}: ${issue.category} - ${issue.description}`);
+      if (status === "Done") {
+        console.log(`Re-adding Done task (not actually resolved): Task ${taskId}, Category ${issue.category}`);
+        // Přidat jako nový řádek
+        addNewProblemRow(sheet, taskId, taskName, projectName, projectId, tasklistName, workerName, severity, issue, taskLink);
+      } else {
+        // Zvýšit počítadlo výskytů
+        incrementOccurrenceCount(sheet, existingRow);
+        console.log(`Incremented occurrence count for: Task ${taskId}, Category ${issue.category}`);
+      }
+    } else {
+      // Nová položka
+      addNewProblemRow(sheet, taskId, taskName, projectName, projectId, tasklistName, workerName, severity, issue, taskLink);
+    }
   });
+}
+
+/**
+ * Hledá duplicitní řádek podle Task ID, Kategorie a Popisu
+ */
+function findDuplicateRow(sheet: ExcelScript.Worksheet, taskId: number, category: string, description: string): number {
+  const usedRange = sheet.getUsedRange();
+  if (!usedRange || usedRange.getRowCount() <= 1) {
+    return -1; // Pouze hlavička nebo prázdný list
+  }
+
+  const values = usedRange.getValues();
+  const translatedCategory = translateCategory(category);
+
+  // Začít od řádku 1 (přeskočit hlavičku)
+  for (let i = 1; i < values.length; i++) {
+    const rowTaskId = values[i][1]; // Sloupec B (Task ID)
+    const rowCategory = values[i][7]; // Sloupec H (Kategorie)
+    const rowDescription = values[i][8]; // Sloupec I (Popis problému)
+
+    if (rowTaskId === taskId && rowCategory === translatedCategory && rowDescription === description) {
+      return i; // Vrátit index řádku
+    }
+  }
+
+  return -1; // Duplicita nenalezena
+}
+
+/**
+ * Zvýší počítadlo výskytů u existujícího řádku
+ */
+function incrementOccurrenceCount(sheet: ExcelScript.Worksheet, row: number): void {
+  const countCell = sheet.getRangeByIndexes(row, 11, 1, 1); // Sloupec L (Počet výskytů)
+  const currentValue = countCell.getValue();
+
+  let newCount = 1;
+  if (typeof currentValue === "number") {
+    newCount = currentValue + 1;
+  } else if (typeof currentValue === "string" && currentValue !== "") {
+    const parsed = parseInt(currentValue, 10);
+    newCount = isNaN(parsed) ? 1 : parsed + 1;
+  }
+
+  countCell.setValue(newCount);
+
+  // Aktualizovat datum detekce
+  const dateCell = sheet.getRangeByIndexes(row, 0, 1, 1);
+  dateCell.setValue(formatCurrentDateTime());
+}
+
+/**
+ * Přidá nový řádek s problémem
+ */
+function addNewProblemRow(
+  sheet: ExcelScript.Worksheet,
+  taskId: number,
+  taskName: string,
+  projectName: string,
+  projectId: number,
+  tasklistName: string,
+  workerName: string,
+  severity: string,
+  issue: { category: string; description: string; recommendation: string },
+  taskLink: string
+): void {
+  const usedRange = sheet.getUsedRange();
+  const lastRow = usedRange ? usedRange.getRowCount() : 1;
+
+  const rowData = [
+    formatCurrentDateTime(),
+    taskId,
+    taskName,
+    projectName,
+    tasklistName,
+    workerName,
+    translateSeverity(severity),
+    translateCategory(issue.category),
+    issue.description,
+    issue.recommendation,
+    taskLink,
+    1,
+    "New"
+  ];
+
+  // Zapsat data do řádku
+  const dataRange = sheet.getRangeByIndexes(lastRow, 0, 1, rowData.length);
+  dataRange.setValues([rowData]);
+
+  // Formátování závažnosti s barvou
+  applySeverityFormatting(sheet, lastRow, severity);
+
+  // Formátování linku jako hyperlink
+  formatLinkColumn(sheet, lastRow, taskLink);
+
+  // Formátování kategorie
+  formatCategoryColumn(sheet, lastRow, issue.category);
+
+  console.log(`Added row ${lastRow + 1}: ${issue.category} - ${issue.description}`);
 }
 
 /**

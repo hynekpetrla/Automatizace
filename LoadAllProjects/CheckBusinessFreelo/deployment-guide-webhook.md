@@ -41,7 +41,7 @@ Před začátkem ověřte, že máte:
 
 1. Přihlaste se na **https://ai.mydock.cz**
 2. Přejděte do sekce **Models** nebo **Assistants**
-3. Najděte model **`freelo-issue-checker`**
+3. Najděte model **`freelo-issue-chat-check`**
 4. Otevřete soubor: [ai-system-prompt.txt](ai-system-prompt.txt)
 5. **Zkopírujte celý obsah** do pole **System Prompt** / **Instructions**
 6. Uložte změny
@@ -52,7 +52,7 @@ Před začátkem ověřte, že máte:
 **Výhody interního API:**
 - ✅ Bez OpenAI účtu a billing
 - ✅ Centrální správa promptu na ai.mydock.cz
-- ✅ Model `freelo-issue-checker` předpřipravený
+- ✅ Model `freelo-issue-chat-check` předpřipravený
 - ✅ Jednoduchý 1 HTTP request
 - ✅ Podpora `{{CONTEXT_DATA}}` variable
 
@@ -63,7 +63,7 @@ Před začátkem ověřte, že máte:
 - Specifické agendy (myBRIK, pilotní provoz)
 - Integrace Freelo ↔ Jira
 
-**✅ Checkpoint:** Model `freelo-issue-checker` má aktualizovaný systémový prompt
+**✅ Checkpoint:** Model `freelo-issue-chat-check` má aktualizovaný systémový prompt
 
 ---
 
@@ -308,7 +308,7 @@ Value: (Dynamic content) → triggerBody()?['type']
 {
   "stream": false,
   "chat_id": "local",
-  "model": "freelo-issue-checker",
+  "model": "freelo-issue-chat-check",
   "messages": [],
   "params": {
     "reasoning_effort": "minimal"
@@ -327,7 +327,7 @@ Value: (Dynamic content) → triggerBody()?['type']
 ```
 
 **Vysvětlení:**
-- `model: freelo-issue-checker` - Váš předpřipravený model s promptem
+- `model: freelo-issue-chat-check` - Váš předpřipravený model s promptem
 - `variables.{{CONTEXT_DATA}}` - Task Detail JSON jako string
 - `stream: false` - Synchronní odpověď
 - Není potřeba API klíč (interní API)
