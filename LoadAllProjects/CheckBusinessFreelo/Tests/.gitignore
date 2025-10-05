@@ -1,8 +1,9 @@
 # Node modules
 node_modules/
 
-# Environment variables
+# Environment variables (keep .env.example for documentation)
 .env
+!.env.example
 
 # Test results
 CheckBusinessFreelo/Tests/results/

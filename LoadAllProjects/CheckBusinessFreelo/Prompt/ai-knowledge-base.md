@@ -31,19 +31,31 @@ Toto NENÍ kontrola kvality textu nebo organizace dokumentace. Kontrolujeme POUZ
 ## WORKFLOW STAVY
 
 ### Business úkoly (SAB projekty):
-- T-10: Čekárna projektů
-- T-9: Zrušené a zamítnuté projekty
-- T-8: Čekárna projektů - k rozhodnutí o realizaci
-- T-7: Plánované projekty
-- T-6: Připravené zadání (Byznysová část)
-- T-5.1: Připravená business analýza
-- T-5: K předání na vývoj
-- T-4: Zadání v přípravě
-- T-3: Připraveno k realizaci
-- T-3.1: Připraveno k realizaci - on hold
-- T-2: V realizaci
-- T-1: Ke kontrole
-- T-0: Nasazeno
+
+**🚨 KRITICKÉ: Freelo API vrací názvy BEZ prefixu "T-"!**
+
+**REÁLNÉ NÁZVY tasklistů z Freelo API:**
+- **0. Nasazeno** → technické označení: **T-0**
+- **1. Ke kontrole** → technické označení: **T-1**
+- **2. V realizaci** → technické označení: **T-2**
+- **3. Připraveno k realizaci** → technické označení: **T-3**
+- **3.1 Připraveno k realizaci - on hold**
+- **4. Zadání v přípravě** → technické označení: **T-4**
+- **4.1. Zadání v přípravě - Backlog**
+- **5. K předání na vývoj** → technické označení: **T-5**
+- **5.1 Připravená business analýza**
+- **5.2 Připraveno ke schválení**
+- **6. Business analýza v přípravě** → technické označení: **T-6**
+- **6.1 Business analýza v přípravě - čekající**
+- **7. Plánované projekty** → technické označení: **T-7**
+- **8. Čekárna projektů - k rozhodnutí o realizaci** → technické označení: **T-8**
+- **8.1 Čekárna projektů - Z Projektového dotazníku**
+
+**🚨 KRITICKÉ PRO KONTROLU:**
+- V `tasklist.name` hledej číslo na začátku (0, 1, 2, 3, 4, 5, 6, 7, 8)
+- **V output popisech VŽDY používej technické označení (T-0, T-1, T-2...)**
+  - ✅ SPRÁVNĚ: "Chybí custom field 'Plánované spuštění' pro stav T-2"
+  - ❌ ŠPATNĚ: "Chybí custom field 'Plánované spuštění' pro stav 2. V realizaci"
 
 ---
 

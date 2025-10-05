@@ -2,6 +2,33 @@
 
 Tento adresář obsahuje **kompletní testovací infrastrukturu** pro validaci AI promptu. Vše se spouští **pouze z této složky**.
 
+---
+
+## ✅ Testovací vs. Produkční model
+
+Testy používají **dedikovaný testovací model** s oddělenou konfigurací:
+
+### 🧪 Testovací model: `freelo-issue-checker-test`
+- Prompt se posílá jako **system message** přímo v requestu
+- **Okamžité změny** - upravíš [ai-system-prompt.txt](../Prompt/ai-system-prompt.txt) → test vidí změny HNED
+- Žádná synchronizace s serverem potřeba
+- Používá se **POUZE pro testy**
+
+### 🚀 Produkční model: `freelo-issue-checker`
+- Prompt je nahrán **na serveru** (samostatně od modelu)
+- Po finálním ověření promptu → **zkopíruješ na server** do produkčního modelu
+- Používá se v **reálné aplikaci**
+
+### 💡 Workflow:
+1. ✅ Laď prompt lokálně s testy (`freelo-issue-checker-test`)
+2. ✅ Spusť `npm test` nebo `.\measure-stability.ps1` - ověř stabilitu
+3. ✅ Když jsou všechny testy zelené → **zkopíruj prompt na server** do `freelo-issue-checker`
+4. ✅ Produkce používá aktualizovaný prompt
+
+**Výhoda:** Můžeš experimentovat s promptem bez ovlivnění produkce!
+
+---
+
 ## Struktura
 
 ```
@@ -177,7 +204,7 @@ npm test case-007
 
 ## Iterativní ladění promptu
 
-### Workflow:
+### Rychlý workflow (bez synchronizace):
 
 ```bash
 # Krok 1: Přejdi do Tests složky
@@ -187,22 +214,29 @@ cd CheckBusinessFreelo/Tests
 npm test
 
 # Krok 3: Uprav prompt podle výsledků
-cd ..
-code Prompt/ai-system-prompt.txt
+code ../Prompt/ai-system-prompt.txt
 
-# Krok 4: Vrať se do Tests a znovu spusť
-cd Tests
+# Krok 4: Znovu spusť testy (změny se projeví OKAMŽITĚ)
 npm test
 
-# Krok 5: Opakuj dokud nejsou všechny testy zelené
+# Krok 5: Opakuj kroky 3-4 dokud nejsou všechny testy zelené
 ```
 
-### Rychlý iterační cyklus:
+### Měření stability:
 
-1. **Spusť testy** → vidíš, co selhává
-2. **Uprav prompt** → opravíš konkrétní problém
-3. **Znovu spusť** → ověříš zlepšení
-4. **Commit** → když jsou všechny testy zelené
+```powershell
+# Spusť test 10x a zjisti úspěšnost
+.\measure-stability.ps1
+```
+
+Pokud stabilita ≥80% → prompt je **připraven k produkci**!
+
+### Finální kroky:
+
+1. ✅ Všechny testy zelené + stabilita ≥80%
+2. ✅ **Zkopíruj prompt na server** do produkčního modelu `freelo-issue-checker`
+3. ✅ Commit změn
+4. ✅ Produkce používá aktualizovaný prompt
 
 ## Validace
 

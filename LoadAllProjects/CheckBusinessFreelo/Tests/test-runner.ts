@@ -152,15 +152,44 @@ class PromptTester {
     const errors: string[] = [];
 
     try {
+      // Připojení dat k promptu (místo nahrazování v celém textu)
+      // Poznámka: API nepodporuje 'variables' parametr pro system message,
+      // takže data přidáváme na konec promptu jako samostatnou sekci
+      const promptWithData = `${this.systemPrompt}
+
+---
+
+# DATA PRO ANALÝZU
+
+**{{CONTEXT_DATA}}:**
+\`\`\`json
+${testCase.input.CONTEXT_DATA}
+\`\`\`
+
+**{{LAST_COMMENT}}:**
+\`\`\`json
+${testCase.input.LAST_COMMENT}
+\`\`\`
+
+**{{TASK_SUBTASKS}}:**
+\`\`\`json
+${testCase.input.TASK_SUBTASKS}
+\`\`\`
+`;
+
       // Sestavení requestu
       const requestBody = {
         stream: false,
         chat_id: 'test',
-        model: 'freelo-issue-checker',
+        model: 'freelo-issue-checker-test',
         messages: [
           {
+            role: 'system',
+            content: promptWithData
+          },
+          {
             role: 'user',
-            content: this.systemPrompt
+            content: 'Analyzuj úkol podle dat v system message.'
           }
         ],
         params: {
@@ -171,11 +200,6 @@ class PromptTester {
           code_interpreter: false,
           web_search: false,
           dictation: false
-        },
-        variables: {
-          '{{CONTEXT_DATA}}': testCase.input.CONTEXT_DATA,
-          '{{LAST_COMMENT}}': testCase.input.LAST_COMMENT,
-          '{{TASK_SUBTASKS}}': testCase.input.TASK_SUBTASKS
         },
         tool_ids: []
       };
