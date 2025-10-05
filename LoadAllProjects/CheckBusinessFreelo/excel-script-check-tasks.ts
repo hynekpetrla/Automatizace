@@ -35,12 +35,16 @@ interface CompleteData {
 
 function main(workbook: ExcelScript.Workbook, dataJson: string): void {
   try {
+    console.log(`Received dataJson type: ${typeof dataJson}`);
+
     // Parse JSON string na objekt, nebo použij přímo objekt (Power Automate může poslat objekt)
     let data: CompleteData;
     if (typeof dataJson === "string") {
+      console.log("Parsing JSON string...");
       data = JSON.parse(dataJson);
     } else {
       // Power Automate někdy posílá přímo objekt místo stringu
+      console.log("Using object directly...");
       data = dataJson as unknown as CompleteData;
     }
 
@@ -73,8 +77,21 @@ function main(workbook: ExcelScript.Workbook, dataJson: string): void {
     console.log(`Successfully logged ${data.aiResponse.issues.length} issue(s) for task ${data.taskDetail.id}`);
 
   } catch (error) {
-    console.log(`Error processing data: ${error}`);
-    throw new Error(`Failed to process data: ${error}`);
+    // Lepší error handling pro debugging
+    let errorMessage = "Unknown error";
+    if (error instanceof Error) {
+      errorMessage = `${error.name}: ${error.message}`;
+      if (error.stack) {
+        console.log(`Stack trace: ${error.stack}`);
+      }
+    } else if (typeof error === "string") {
+      errorMessage = error;
+    } else {
+      errorMessage = JSON.stringify(error);
+    }
+
+    console.log(`Error processing data: ${errorMessage}`);
+    throw new Error(`Failed to process data: ${errorMessage}`);
   }
 }
 
