@@ -4,7 +4,7 @@
  * Zaznamenává problémy nalezené AI analýzou úkolů z Freela do Excel souboru
  *
  * @param workbook - Excel workbook
- * @param dataJson - JSON string s Task Detail + AI Response
+ * @param dataJson - JSON string s Task Detail + AI Response + SubTasks
  */
 
 interface CompleteData {
@@ -21,6 +21,9 @@ interface CompleteData {
     worker?: {
       fullname: string;
     };
+  };
+  taskSubtasks?: {
+    subtasks: Array<unknown>;
   };
   aiResponse: {
     has_issues: boolean;
@@ -133,7 +136,8 @@ function initializeHeaders(sheet: ExcelScript.Worksheet): void {
     "Task ID",
     "Link",
     "Počet výskytů",
-    "Task Detail JSON"
+    "Task Detail JSON",
+    "SubTask Detail JSON"
   ];
 
   // Nastavit hlavičky
@@ -176,6 +180,9 @@ function applyColumnWidths(sheet: ExcelScript.Worksheet): void {
 
   // Sloupec N - Task Detail JSON
   sheet.getRange("N:N").getFormat().setColumnWidth(80);
+
+  // Sloupec O - SubTask Detail JSON
+  sheet.getRange("O:O").getFormat().setColumnWidth(80);
 }
 
 /**
@@ -209,6 +216,7 @@ function addProblems(sheet: ExcelScript.Worksheet, data: CompleteData): void {
   const tasklistName = data.taskDetail.tasklist.name;
   const workerName = data.taskDetail.worker?.fullname || "Nepřiřazeno";
   const taskDetailJson = JSON.stringify(data.taskDetail);
+  const subtaskDetailJson = data.taskSubtasks ? JSON.stringify(data.taskSubtasks) : "{}";
 
   data.aiResponse.issues.forEach((issue) => {
     const taskLink = `https://app.freelo.io/task/${taskId}`;
@@ -230,7 +238,7 @@ function addProblems(sheet: ExcelScript.Worksheet, data: CompleteData): void {
       if (status === "Done") {
         console.log(`Re-adding Done task (not actually resolved): Task ${taskId}, Category ${issue.category}`);
         // Přidat jako nový řádek
-        addNewProblemRow(sheet, taskId, taskName, projectName, projectId, tasklistName, workerName, issue, taskLink, taskDetailJson);
+        addNewProblemRow(sheet, taskId, taskName, projectName, projectId, tasklistName, workerName, issue, taskLink, taskDetailJson, subtaskDetailJson);
       } else {
         // Zvýšit počítadlo výskytů
         incrementOccurrenceCount(sheet, existingRow);
@@ -238,7 +246,7 @@ function addProblems(sheet: ExcelScript.Worksheet, data: CompleteData): void {
       }
     } else {
       // Nová položka
-      addNewProblemRow(sheet, taskId, taskName, projectName, projectId, tasklistName, workerName, issue, taskLink, taskDetailJson);
+      addNewProblemRow(sheet, taskId, taskName, projectName, projectId, tasklistName, workerName, issue, taskLink, taskDetailJson, subtaskDetailJson);
     }
   });
 }
@@ -304,7 +312,8 @@ function addNewProblemRow(
   workerName: string,
   issue: { severity: string; category: string; description: string; recommendation: string },
   taskLink: string,
-  taskDetailJson: string
+  taskDetailJson: string,
+  subtaskDetailJson: string
 ): void {
   const usedRange = sheet.getUsedRange();
   const lastRow = usedRange ? usedRange.getRowCount() : 1;
@@ -323,7 +332,8 @@ function addNewProblemRow(
     taskId,
     taskLink,
     1,
-    taskDetailJson
+    taskDetailJson,
+    subtaskDetailJson
   ];
 
   // Zapsat data do řádku

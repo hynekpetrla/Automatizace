@@ -315,6 +315,46 @@
                     }
                 ]
             },
+            "taskSubtasks": {
+                "subtasks": [
+                    {
+                        "id": 14005052,
+                        "task_id": 25263511,
+                        "name": "proste úkol",
+                        "date_add": "2025-10-05 14:37:47",
+                        "due_date": null,
+                        "due_date_end": null,
+                        "count_comments": 0,
+                        "count_subtasks": 0,
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "worker": null,
+                        "state": {
+                            "id": 1,
+                            "state": "active"
+                        },
+                        "project": {
+                            "id": 527817,
+                            "name": "Testovací projekt SAB Projekty API",
+                            "state": {
+                                "id": 1,
+                                "state": "active"
+                            }
+                        },
+                        "tasklist": {
+                            "id": 1598660,
+                            "name": "3. Připraveno k realizaci",
+                            "state": {
+                                "id": 1,
+                                "state": "active"
+                            }
+                        },
+                        "labels": []
+                    }
+                ]
+            },
             "aiResponse": {
                 "has_issues": true,
                 "issues": [
