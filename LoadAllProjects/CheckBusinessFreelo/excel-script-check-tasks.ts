@@ -61,6 +61,9 @@ function main(workbook: ExcelScript.Workbook, dataJson: string): void {
       usedRange.getFormat().autofitColumns();
     }
 
+    // Nastavit vlastní šířku sloupců (po autofitu)
+    applyColumnWidths(sheet);
+
     console.log(`Successfully logged ${data.aiResponse.issues.length} issue(s) for task ${data.taskDetail.id}`);
 
   } catch (error) {
@@ -95,18 +98,19 @@ function initializeHeaders(sheet: ExcelScript.Worksheet): void {
 
   const headers = [
     "Datum detekce",
-    "Task ID",
     "Název úkolu",
-    "Projekt",
     "Tasklist",
-    "Přiřazeno",
     "Závažnost",
     "Kategorie",
     "Popis problému",
     "Doporučení",
+    "Stav řešení",
+    "Přiřazeno",
+    "Projekt",
+    "Task ID",
     "Link",
     "Počet výskytů",
-    "Stav řešení"
+    "Task Detail JSON"
   ];
 
   // Nastavit hlavičky
@@ -120,7 +124,32 @@ function initializeHeaders(sheet: ExcelScript.Worksheet): void {
   headerFormat.getFont().setBold(true);
   headerFormat.setHorizontalAlignment(ExcelScript.HorizontalAlignment.center);
 
+  // Nastavit vlastní šířku sloupců
+  applyColumnWidths(sheet);
+
   console.log("Headers initialized");
+}
+
+/**
+ * Aplikuje vlastní šířku sloupců a word wrap
+ */
+function applyColumnWidths(sheet: ExcelScript.Worksheet): void {
+  // Sloupec B - Název úkolu
+  sheet.getRange("B:B").getFormat().setColumnWidth(130);
+
+  // Sloupec C - Tasklist
+  sheet.getRange("C:C").getFormat().setColumnWidth(40);
+
+  // Sloupec F - Popis problému
+  sheet.getRange("F:F").getFormat().setColumnWidth(300);
+  sheet.getRange("F:F").getFormat().setWrapText(true);
+
+  // Sloupec G - Doporučení
+  sheet.getRange("G:G").getFormat().setColumnWidth(250);
+  sheet.getRange("G:G").getFormat().setWrapText(true);
+
+  // Sloupec N - Task Detail JSON
+  sheet.getRange("N:N").getFormat().setColumnWidth(80);
 }
 
 /**
@@ -134,6 +163,7 @@ function addProblems(sheet: ExcelScript.Worksheet, data: CompleteData): void {
   const tasklistName = data.taskDetail.tasklist.name;
   const workerName = data.taskDetail.worker?.fullname || "Nepřiřazeno";
   const severity = data.aiResponse.severity;
+  const taskDetailJson = JSON.stringify(data.taskDetail);
 
   data.aiResponse.issues.forEach((issue) => {
     const taskLink = `https://app.freelo.io/task/${taskId}`;
@@ -143,7 +173,7 @@ function addProblems(sheet: ExcelScript.Worksheet, data: CompleteData): void {
 
     if (existingRow !== -1) {
       // Našli jsme duplicitu
-      const statusCell = sheet.getRangeByIndexes(existingRow, 12, 1, 1);
+      const statusCell = sheet.getRangeByIndexes(existingRow, 7, 1, 1);
       const statusValue = statusCell.getValue();
       const status = typeof statusValue === "string" ? statusValue : "";
 
@@ -155,7 +185,7 @@ function addProblems(sheet: ExcelScript.Worksheet, data: CompleteData): void {
       if (status === "Done") {
         console.log(`Re-adding Done task (not actually resolved): Task ${taskId}, Category ${issue.category}`);
         // Přidat jako nový řádek
-        addNewProblemRow(sheet, taskId, taskName, projectName, projectId, tasklistName, workerName, severity, issue, taskLink);
+        addNewProblemRow(sheet, taskId, taskName, projectName, projectId, tasklistName, workerName, severity, issue, taskLink, taskDetailJson);
       } else {
         // Zvýšit počítadlo výskytů
         incrementOccurrenceCount(sheet, existingRow);
@@ -163,7 +193,7 @@ function addProblems(sheet: ExcelScript.Worksheet, data: CompleteData): void {
       }
     } else {
       // Nová položka
-      addNewProblemRow(sheet, taskId, taskName, projectName, projectId, tasklistName, workerName, severity, issue, taskLink);
+      addNewProblemRow(sheet, taskId, taskName, projectName, projectId, tasklistName, workerName, severity, issue, taskLink, taskDetailJson);
     }
   });
 }
@@ -182,9 +212,9 @@ function findDuplicateRow(sheet: ExcelScript.Worksheet, taskId: number, category
 
   // Začít od řádku 1 (přeskočit hlavičku)
   for (let i = 1; i < values.length; i++) {
-    const rowTaskId = values[i][1]; // Sloupec B (Task ID)
-    const rowCategory = values[i][7]; // Sloupec H (Kategorie)
-    const rowDescription = values[i][8]; // Sloupec I (Popis problému)
+    const rowTaskId = values[i][10]; // Sloupec K (Task ID)
+    const rowCategory = values[i][4]; // Sloupec E (Kategorie)
+    const rowDescription = values[i][5]; // Sloupec F (Popis problému)
 
     if (rowTaskId === taskId && rowCategory === translatedCategory && rowDescription === description) {
       return i; // Vrátit index řádku
@@ -198,7 +228,7 @@ function findDuplicateRow(sheet: ExcelScript.Worksheet, taskId: number, category
  * Zvýší počítadlo výskytů u existujícího řádku
  */
 function incrementOccurrenceCount(sheet: ExcelScript.Worksheet, row: number): void {
-  const countCell = sheet.getRangeByIndexes(row, 11, 1, 1); // Sloupec L (Počet výskytů)
+  const countCell = sheet.getRangeByIndexes(row, 12, 1, 1); // Sloupec M (Počet výskytů)
   const currentValue = countCell.getValue();
 
   let newCount = 1;
@@ -229,25 +259,27 @@ function addNewProblemRow(
   workerName: string,
   severity: string,
   issue: { category: string; description: string; recommendation: string },
-  taskLink: string
+  taskLink: string,
+  taskDetailJson: string
 ): void {
   const usedRange = sheet.getUsedRange();
   const lastRow = usedRange ? usedRange.getRowCount() : 1;
 
   const rowData = [
     formatCurrentDateTime(),
-    taskId,
     taskName,
-    projectName,
     tasklistName,
-    workerName,
     translateSeverity(severity),
     translateCategory(issue.category),
     issue.description,
     issue.recommendation,
+    "New",
+    workerName,
+    projectName,
+    taskId,
     taskLink,
     1,
-    "New"
+    taskDetailJson
   ];
 
   // Zapsat data do řádku
@@ -316,7 +348,7 @@ function translateCategory(category: string): string {
  * Aplikuje barevné formátování podle závažnosti
  */
 function applySeverityFormatting(sheet: ExcelScript.Worksheet, row: number, severity: string): void {
-  const severityCell = sheet.getRangeByIndexes(row, 6, 1, 1);
+  const severityCell = sheet.getRangeByIndexes(row, 3, 1, 1);
   const format = severityCell.getFormat();
 
   switch (severity.toLowerCase()) {
@@ -343,7 +375,7 @@ function applySeverityFormatting(sheet: ExcelScript.Worksheet, row: number, seve
  * Formátuje sloupec s odkazem jako hyperlink
  */
 function formatLinkColumn(sheet: ExcelScript.Worksheet, row: number, url: string): void {
-  const linkCell = sheet.getRangeByIndexes(row, 10, 1, 1);
+  const linkCell = sheet.getRangeByIndexes(row, 11, 1, 1);
 
   // Nastavit hodnotu
   linkCell.setValues([["Otevřít úkol"]]);
@@ -364,7 +396,7 @@ function formatLinkColumn(sheet: ExcelScript.Worksheet, row: number, url: string
  * Formátuje sloupec kategorie
  */
 function formatCategoryColumn(sheet: ExcelScript.Worksheet, row: number, category: string): void {
-  const categoryCell = sheet.getRangeByIndexes(row, 7, 1, 1);
+  const categoryCell = sheet.getRangeByIndexes(row, 4, 1, 1);
   const format = categoryCell.getFormat();
 
   // Lehké zvýraznění podle kategorie
