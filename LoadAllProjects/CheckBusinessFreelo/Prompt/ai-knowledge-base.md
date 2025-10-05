@@ -168,7 +168,7 @@ Toto NENÍ kontrola kvality textu nebo organizace dokumentace. Kontrolujeme POUZ
 ### Pojmenování úkolů:
 - 💡 Název neodpovídá konvenci: "Název aplikace - Sekce - Popis úkolu"
   - Příklad: "myDOCK - Kontakty - Nový dashboard pro reporting"
-  - **⚠️ DŮLEŽITÉ**: Toto je pouze nízké doporučení - NEHLÁSIT jako problém drobné odchylky nebo stylistické koncovky (např. "- T", "- V2")
+  - **⚠️ DŮLEŽITÉ**: Toto je pouze nízké doporučení - NEHLÁSIT jako problém drobné odchylky
   - HLÁSIT pouze pokud je název skutečně nejasný nebo nevypovídající
 
 ---

@@ -4,7 +4,14 @@
       "Bash(cat:*)",
       "Bash(npm test)",
       "Bash(npm test:*)",
-      "Bash(powershell:*)"
+      "Bash(powershell:*)",
+      "Bash(node -e \"JSON.parse(require(''fs'').readFileSync(''case-003-deadline-delays.json'', ''utf-8'')); console.log(''JSON is valid'')\")",
+      "Bash(for i in 1 2 3)",
+      "Bash(do echo \"=== RUN $i ===\")",
+      "Bash(done)",
+      "Bash(npx ts-node:*)",
+      "Bash(node:*)",
+      "Bash(for i in 1 2 3 4 5)"
     ],
     "deny": [],
     "ask": []

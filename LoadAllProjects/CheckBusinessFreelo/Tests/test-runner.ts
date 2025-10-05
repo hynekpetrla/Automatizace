@@ -22,6 +22,7 @@ interface TestCase {
       recommendation_match?: string;
     }>;
     must_not_contain?: string[];
+    match_mode?: 'all' | 'any';
   };
 }
 
@@ -234,6 +235,11 @@ ${testCase.input.TASK_SUBTASKS}
         validations.push({ check: 'Valid JSON', passed: false, message: (e as Error).message });
         errors.push(`JSON parse error: ${(e as Error).message}`);
 
+        // Uložení chybné odpovědi do souboru pro debug
+        const debugPath = path.join(__dirname, 'results', `debug-${testCase.id}-${Date.now()}.txt`);
+        fs.writeFileSync(debugPath, content);
+        errors.push(`Full response saved to: ${debugPath}`);
+
         return {
           id: testCase.id,
           name: testCase.name,
@@ -274,35 +280,78 @@ ${testCase.input.TASK_SUBTASKS}
 
       // Validace issues
       if (testCase.expect.issues && testCase.expect.issues.length > 0) {
-        for (const expectedIssue of testCase.expect.issues) {
-          const found = parsed.issues.find((issue: any) => {
-            let match = true;
+        const matchMode = testCase.expect.match_mode || 'all';
 
-            if (expectedIssue.severity && issue.severity !== expectedIssue.severity) {
-              match = false;
-            }
+        if (matchMode === 'any') {
+          // Alespoň jedna issue musí odpovídat
+          let anyMatched = false;
 
-            if (expectedIssue.category && issue.category !== expectedIssue.category) {
-              match = false;
-            }
+          for (const expectedIssue of testCase.expect.issues) {
+            const found = parsed.issues.find((issue: any) => {
+              let match = true;
 
-            if (expectedIssue.description_match) {
-              const regex = new RegExp(expectedIssue.description_match, 'i');
-              if (!regex.test(issue.description)) {
+              if (expectedIssue.severity && issue.severity !== expectedIssue.severity) {
                 match = false;
               }
+
+              if (expectedIssue.category && issue.category !== expectedIssue.category) {
+                match = false;
+              }
+
+              if (expectedIssue.description_match) {
+                const regex = new RegExp(expectedIssue.description_match, 'i');
+                if (!regex.test(issue.description)) {
+                  match = false;
+                }
+              }
+
+              return match;
+            });
+
+            if (found) {
+              anyMatched = true;
+              break;
             }
+          }
 
-            return match;
-          });
-
-          if (found) {
-            const desc = expectedIssue.description_match || `${expectedIssue.severity} ${expectedIssue.category}`;
-            validations.push({ check: `Found issue: ${desc}`, passed: true });
+          if (anyMatched) {
+            validations.push({ check: `At least one expected issue found`, passed: true });
           } else {
-            const desc = expectedIssue.description_match || `${expectedIssue.severity} ${expectedIssue.category}`;
-            validations.push({ check: `Found issue: ${desc}`, passed: false });
-            errors.push(`Expected issue not found: ${desc}`);
+            validations.push({ check: `At least one expected issue found`, passed: false });
+            errors.push(`None of the expected issues were found`);
+          }
+        } else {
+          // Standardní režim - všechny musí být nalezeny
+          for (const expectedIssue of testCase.expect.issues) {
+            const found = parsed.issues.find((issue: any) => {
+              let match = true;
+
+              if (expectedIssue.severity && issue.severity !== expectedIssue.severity) {
+                match = false;
+              }
+
+              if (expectedIssue.category && issue.category !== expectedIssue.category) {
+                match = false;
+              }
+
+              if (expectedIssue.description_match) {
+                const regex = new RegExp(expectedIssue.description_match, 'i');
+                if (!regex.test(issue.description)) {
+                  match = false;
+                }
+              }
+
+              return match;
+            });
+
+            if (found) {
+              const desc = expectedIssue.description_match || `${expectedIssue.severity} ${expectedIssue.category}`;
+              validations.push({ check: `Found issue: ${desc}`, passed: true });
+            } else {
+              const desc = expectedIssue.description_match || `${expectedIssue.severity} ${expectedIssue.category}`;
+              validations.push({ check: `Found issue: ${desc}`, passed: false });
+              errors.push(`Expected issue not found: ${desc}`);
+            }
           }
         }
       }
@@ -310,18 +359,64 @@ ${testCase.input.TASK_SUBTASKS}
       // Validace zakázaných textů
       if (testCase.expect.must_not_contain) {
         for (const forbidden of testCase.expect.must_not_contain) {
-          const contentStr = JSON.stringify(parsed);
-          if (contentStr.includes(forbidden)) {
-            validations.push({
-              check: `Does NOT contain "${forbidden}"`,
-              passed: false
-            });
-            errors.push(`Found forbidden text: "${forbidden}"`);
-          } else {
-            validations.push({
-              check: `Does NOT contain "${forbidden}"`,
-              passed: true
-            });
+          if (typeof forbidden === 'string') {
+            // Stará jednoduchá verze - kontrola na string
+            const contentStr = JSON.stringify(parsed);
+            if (contentStr.includes(forbidden)) {
+              validations.push({
+                check: `Does NOT contain "${forbidden}"`,
+                passed: false
+              });
+              errors.push(`Found forbidden text: "${forbidden}"`);
+            } else {
+              validations.push({
+                check: `Does NOT contain "${forbidden}"`,
+                passed: true
+              });
+            }
+          } else if (typeof forbidden === 'object') {
+            // Nová verze - kontrola na regex pattern
+            const reason = (forbidden as any).reason || 'Forbidden pattern';
+            let foundForbidden = false;
+            let foundIn = '';
+
+            // Kontrola description_match
+            if ((forbidden as any).description_match) {
+              const regex = new RegExp((forbidden as any).description_match, 'i');
+              for (const issue of parsed.issues || []) {
+                if (regex.test(issue.description)) {
+                  foundForbidden = true;
+                  foundIn = `description: "${issue.description}"`;
+                  break;
+                }
+              }
+            }
+
+            // Kontrola recommendation_match
+            if (!foundForbidden && (forbidden as any).recommendation_match) {
+              const regex = new RegExp((forbidden as any).recommendation_match, 'i');
+              for (const issue of parsed.issues || []) {
+                if (regex.test(issue.recommendation)) {
+                  foundForbidden = true;
+                  foundIn = `recommendation: "${issue.recommendation}"`;
+                  break;
+                }
+              }
+            }
+
+            if (foundForbidden) {
+              validations.push({
+                check: `Must NOT contain: ${reason}`,
+                passed: false,
+                message: `Found in ${foundIn}`
+              });
+              errors.push(`${reason}: Found in ${foundIn}`);
+            } else {
+              validations.push({
+                check: `Must NOT contain: ${reason}`,
+                passed: true
+              });
+            }
           }
         }
       }
