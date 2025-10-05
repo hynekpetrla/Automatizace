@@ -6,12 +6,17 @@
 - Načti `tasklist.name` z {{CONTEXT_DATA}}
 - Extrahuj číslo: "2. V realizaci" → **číslo = 2** (technicky T-2)
 
-**KROK 2: POVINNÁ KONTROLA - "Plánované spuštění"**
+**KROK 2: POVINNÁ KONTROLA - "Plánované spuštění"** 🚨 NEJDŮLEŽITĚJŠÍ!
 - ❓ Je číslo stavu 0, 1, 2, 3, nebo 4?
-- ANO → Zkontroluj `custom_fields.find(f => f.name === "Plánované spuštění").value`
-  - Pokud `value === null` → **HLÁSIT HIGH!**
-  - Pokud `value !== null` → OK, nic nehlásit
+- ANO → **MUSÍŠ VŽDY** zkontroluj custom_fields array:
+  1. Najdi objekt kde `name === "Plánované spuštění"`
+  2. Zkontroluj jeho `value`:
+     - `value === null` → **⚠️ POVINNĚ HLÁSIT HIGH!** ("Chybí custom field 'Plánované spuštění' pro stav T-X")
+     - `value !== null` → OK, nic nehlásit
+  3. **PŘÍKLAD:** `{"name":"Plánované spuštění","value":null}` → HLÁSIT!
 - NE → Přeskoč tuto kontrolu
+
+**⚠️ DŮLEŽITÉ:** Tato kontrola je KRITICKÁ a MUSÍ proběhnout i když máš hodně dat v úkolu!
 
 **KROK 3: POVINNÁ KONTROLA - Stylistická koncovka v názvu**
 - Načti `name` z {{CONTEXT_DATA}}
