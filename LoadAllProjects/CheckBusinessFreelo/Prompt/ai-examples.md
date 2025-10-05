@@ -62,7 +62,7 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 
 ---
 
-## Příklad 2: Business úkol v T-2 s chybějícím "Plánované spuštění"
+## Příklad 2: Business úkol v T-2 s chybějícím "Plánované spuštění" ⚠️ VŽDY HLÁSIT!
 
 ### Input:
 ```json
@@ -99,6 +99,48 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
   ]
 }
 ```
+
+---
+
+## Příklad 2b: Business úkol v T-3 s chybějícím "Plánované spuštění" ⚠️ KRITICKÉ!
+
+### Input:
+```json
+{
+  "id": 222333,
+  "name": "myAPP - API - Nový endpoint pro export",
+  "project": { "name": "SAB projekty" },
+  "tasklist": { "name": "T-3: Připraveno k realizaci" },
+  "worker": { "fullname": "Backend Developer" },
+  "total_time_estimate": { "minutes": 1200 },
+  "custom_fields": [
+    { "name": "Produktový vlastník", "value": "David Král" },
+    { "name": "Zadavatel", "value": "Marie Nová" },
+    { "name": "Oddělení", "value": "IT" },
+    { "name": "PM", "value": "Jana PM" },
+    { "name": "Ekosystém", "value": "Backend" },
+    { "name": "Kategorie", "value": "API" },
+    { "name": "Plánované spuštění", "value": null }
+  ]
+}
+```
+
+### Output:
+```json
+{
+  "has_issues": true,
+  "issues": [
+    {
+      "severity": "high",
+      "category": "povinná_pole",
+      "description": "Chybí povinné pole 'Plánované spuštění' ve stavu T-3",
+      "recommendation": "Doplnit plánovaný termín spuštění do výroby"
+    }
+  ]
+}
+```
+
+**Poznámka:** "Plánované spuštění" je POVINNÉ ve všech stavech T-4 až T-0! Vždy kontroluj `custom_fields` a hlásit, pokud `value === null`.
 
 ---
 
@@ -139,7 +181,7 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 
 ---
 
-## Příklad 4: Business úkol při přechodu T-5 → T-4 bez správného PM
+## Příklad 4: Business úkol v T-4 s chybějícím odhadem
 
 ### Input:
 ```json
@@ -158,7 +200,8 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
     { "name": "Ekosystém", "value": "Dokumenty" },
     { "name": "Kategorie", "value": "Smlouvy" },
     { "name": "Plán - Odhad", "value": null },
-    { "name": "Odhad", "value": null }
+    { "name": "Odhad", "value": null },
+    { "name": "Plánované spuštění", "value": "2025-11-01" }
   ]
 }
 ```
@@ -168,12 +211,6 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 {
   "has_issues": true,
   "issues": [
-    {
-      "severity": "medium",
-      "category": "předávání",
-      "description": "Úkol při přechodu T-5 → T-4 není přiřazen na PM z pole 'PM'",
-      "recommendation": "Přiřadit na 'Jan PM' pro validaci formální připravenosti před T-4"
-    },
     {
       "severity": "high",
       "category": "povinná_pole",
@@ -186,48 +223,7 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 
 ---
 
-## Příklad 5: Business úkol "visící" mezi týmy
-
-### Input:
-```json
-{
-  "id": 666888,
-  "name": "myNOTE - Editor - Nová funkce pro tabulky",
-  "project": { "name": "SAB projekty" },
-  "tasklist": { "name": "T-1: Ke kontrole" },
-  "worker": { "fullname": "PM Dan" },
-  "total_time_estimate": { "minutes": 1200 },
-  "custom_fields": [
-    { "name": "Produktový vlastník", "value": "David Král" },
-    { "name": "Zadavatel", "value": "Marie Nová" },
-    { "name": "Plánované spuštění", "value": "2025-10-08" }
-  ],
-  "due_date": "2025-10-08",
-  "updated_at": "2025-09-28",
-  "comments": [
-    { "text": "Předáno na kontrolu", "created_at": "2025-09-28" }
-  ]
-}
-```
-
-### Output (pokud je dnes 2025-10-05):
-```json
-{
-  "has_issues": true,
-  "issues": [
-    {
-      "severity": "medium",
-      "category": "předávání",
-      "description": "Úkol 'visí' v T-1 na PM více než 3 dny bez posunu nebo komentáře",
-      "recommendation": "Ověřit stav s PM - je potřeba předat na zadavatele k testování na staging"
-    }
-  ]
-}
-```
-
----
-
-## Příklad 6: Kontrola odhadů s velkým rozdílem
+## Příklad 5: Business úkol s vyplněným total_time_estimate (odhad OK)
 
 ### Input:
 ```json
@@ -237,14 +233,18 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
   "project": { "name": "SAB projekty" },
   "tasklist": { "name": "T-3: Připraveno k realizaci" },
   "worker": { "fullname": "Vývojář Senior" },
-  "total_time_estimate": { "minutes": 0 },
+  "total_time_estimate": { "minutes": 9000 },
   "custom_fields": [
     { "name": "Produktový vlastník", "value": "David Král" },
     { "name": "Zadavatel", "value": "Marie Nová" },
     { "name": "PM", "value": "Jana PM" },
-    { "name": "Plán - Odhad", "value": "50" },
-    { "name": "Odhad", "value": "150" },
-    { "name": "Analytik", "value": "Zkušený Analytik" }
+    { "name": "Oddělení", "value": "Business" },
+    { "name": "Ekosystém", "value": "Platby" },
+    { "name": "Kategorie", "value": "Integrace" },
+    { "name": "Plán - Odhad", "value": null },
+    { "name": "Odhad", "value": null },
+    { "name": "Analytik", "value": "Zkušený Analytik" },
+    { "name": "Plánované spuštění", "value": "2025-11-15" }
   ]
 }
 ```
@@ -252,21 +252,16 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 ### Output:
 ```json
 {
-  "has_issues": true,
-  "issues": [
-    {
-      "severity": "medium",
-      "category": "workflow",
-      "description": "Odhad (150h) je 3x větší než Plán - Odhad (50h) bez vysvětlení",
-      "recommendation": "Doplnit komentář s vysvětlením rozdílu nebo eskalovat na PM"
-    }
-  ]
+  "has_issues": false,
+  "issues": []
 }
 ```
 
+**Poznámka:** `total_time_estimate.minutes` je vyplněn (9000 minut), proto je odhad kompletní a custom fields "Plán - Odhad" a "Odhad" nemusí být vyplněny.
+
 ---
 
-## Příklad 7: SAB projekt bez podúkolu "Novinka pro poradce"
+## Příklad 6: SAB projekt v T-1 bez podúkolu "Novinka pro poradce"
 
 ### Input:
 ```json
@@ -288,15 +283,11 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
     {
       "id": 14005052,
       "name": "Implementace kalkulačky",
-      "worker": { "fullname": "Jan Novák" },
-      "due_date": "2025-10-10T00:00:00+02:00",
       "state": { "state": "active" }
     },
     {
       "id": 14005053,
       "name": "Testování",
-      "worker": null,
-      "due_date": null,
       "state": { "state": "active" }
     }
   ]
@@ -320,7 +311,57 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 
 ---
 
-## Příklad 8: Podúkol s extrémně obecným názvem
+## Příklad 7: SAB projekt v T-1 s podúkolem "Novinka pro poradce" (OK)
+
+### Input:
+```json
+{
+  "id": 777999,
+  "name": "myDOCK - Dashboard - Nový widget pro přehled",
+  "project": { "name": "SAB projekty" },
+  "tasklist": { "name": "T-1: Ke kontrole" },
+  "worker": { "fullname": "Produktový Analytik" },
+  "total_time_estimate": { "minutes": 2400 },
+  "custom_fields": [
+    { "name": "Produktový vlastník", "value": "Míša" },
+    { "name": "Zadavatel", "value": "Marie Nová" },
+    { "name": "Oddělení", "value": "Business" },
+    { "name": "Plánované spuštění", "value": "2025-10-20" }
+  ],
+  "due_date": "2025-10-20",
+  "subtasks": [
+    {
+      "id": 14005055,
+      "name": "Analýza",
+      "state": { "state": "completed" }
+    },
+    {
+      "id": 14005056,
+      "name": "Novinka pro poradce",
+      "state": { "state": "active" }
+    }
+  ]
+}
+```
+
+### Output:
+```json
+{
+  "has_issues": false,
+  "issues": []
+}
+```
+
+**Poznámka:**
+- ✅ Podúkol "Novinka pro poradce" existuje v subtasks array => **NIC NEHLÁSIT!**
+- ❌ **NEHLÁSIT**: "Podúkoly existují: 'Analýza', 'Novinka pro poradce'"
+- ❌ **NEHLÁSIT**: "Ověřit, že podúkol 'Novinka pro poradce' obsahuje potřebné informace"
+- Worker a due_date u podúkolů NIKDY nekontrolujeme
+- Pokud podúkol EXISTUJE => není to chyba ani informace, NIC NEHLÁSIT!
+
+---
+
+## Příklad 8: Podúkol s extrémně nesmyslným názvem
 
 ### Input:
 ```json
@@ -333,14 +374,16 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
   "total_time_estimate": { "minutes": 900 },
   "custom_fields": [
     { "name": "Produktový vlastník", "value": "David Král" },
-    { "name": "PM", "value": "Jana PM" }
+    { "name": "PM", "value": "Jana PM" },
+    { "name": "Oddělení", "value": "IT" },
+    { "name": "Ekosystém", "value": "Backend" },
+    { "name": "Kategorie", "value": "API" },
+    { "name": "Plánované spuštění", "value": "2025-10-25" }
   ],
   "subtasks": [
     {
       "id": 14005052,
       "name": "proste úkol",
-      "worker": null,
-      "due_date": null,
       "state": { "state": "active" }
     }
   ]
@@ -356,7 +399,7 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
       "severity": "low",
       "category": "komunikace",
       "description": "Podúkol 'proste úkol' má nesmyslný název",
-      "recommendation": "Přejmenovat na konkrétní název (např. 'Implementace API endpointu', 'Testování API', 'Dokumentace')"
+      "recommendation": "Přejmenovat na konkrétní název (např. 'Implementace API', 'Testování', 'Dokumentace')"
     }
   ]
 }
@@ -364,7 +407,7 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 
 ---
 
-## Příklad 9: Validní podúkoly s běžnými názvy
+## Příklad 9: Validní podúkoly s běžnými názvy (Analýza, Dokumentace)
 
 ### Input:
 ```json
@@ -381,28 +424,24 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
     { "name": "PM", "value": "Jana PM" },
     { "name": "Analytik", "value": "Zkušený Analytik" },
     { "name": "Oddělení", "value": "Business" },
-    { "name": "Ekosystém", "value": "CRM" }
+    { "name": "Ekosystém", "value": "CRM" },
+    { "name": "Kategorie", "value": "Integrace" },
+    { "name": "Plánované spuštění", "value": "2025-11-05" }
   ],
   "subtasks": [
     {
       "id": 14005052,
       "name": "Analýza",
-      "worker": null,
-      "due_date": null,
       "state": { "state": "completed" }
     },
     {
       "id": 14005053,
       "name": "Implementace API",
-      "worker": { "fullname": "Jan Novák" },
-      "due_date": "2025-10-15T00:00:00+02:00",
       "state": { "state": "active" }
     },
     {
       "id": 14005054,
       "name": "Dokumentace",
-      "worker": null,
-      "due_date": null,
       "state": { "state": "active" }
     }
   ]
@@ -417,9 +456,11 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 }
 ```
 
+**Poznámka:** Názvy "Analýza" a "Dokumentace" jsou VALIDNÍ - NEHLÁSÍME jako problém. Worker/termín u podúkolů NIKDY nekontrolujeme.
+
 ---
 
-## Příklad 10: Úkol bez problémů v Backlogu
+## Příklad 10: Úkol v T-7 bez všech polí (OK - backlog)
 
 ### Input:
 ```json
@@ -446,6 +487,8 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
   "issues": []
 }
 ```
+
+**Poznámka:** Úkoly ve stavu T-7 (Plánované projekty) nemusí mít všechna povinná pole vyplněna.
 
 ---
 
@@ -476,35 +519,119 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 }
 ```
 
+**Poznámka:** Úkoly v projektu "Projekty v přípravě" nemusí mít PM ani Analytika.
+
+---
+
+## Příklad 12: Úkol s obrázky a obecnými podúkoly (vše OK - NEHLÁSIT!)
+
+### Input:
+```json
+{
+  "id": 999888,
+  "name": "myBRIK - Poradci - Nový přehled portfolia",
+  "project": { "name": "SAB projekty" },
+  "tasklist": { "name": "T-1: Ke kontrole" },
+  "worker": { "fullname": "Produktový Analytik" },
+  "total_time_estimate": { "minutes": 4800 },
+  "custom_fields": [
+    { "name": "Produktový vlastník", "value": "Míša" },
+    { "name": "Zadavatel", "value": "Marie Nová" },
+    { "name": "Oddělení", "value": "Business" },
+    { "name": "Plánované spuštění", "value": "2025-11-01" }
+  ],
+  "due_date": "2025-11-01",
+  "description": "![obrázek1.png] AS-IS: Současný stav... ![obrázek2.png] TO-BE: Nový design... ![obrázek3.png] ![obrázek4.png]",
+  "comments": [
+    { "text": "Pracuji na úkolu", "created_at": "2025-10-10" },
+    { "text": "Pracuji na úkolu", "created_at": "2025-10-12" },
+    { "text": "Pracuji na úkolu", "created_at": "2025-10-14" }
+  ],
+  "subtasks": [
+    {
+      "id": 14005060,
+      "name": "Analýza",
+      "state": { "state": "completed" }
+    },
+    {
+      "id": 14005061,
+      "name": "Novinka pro poradce",
+      "state": { "state": "active" }
+    }
+  ]
+}
+```
+
+### Output:
+```json
+{
+  "has_issues": false,
+  "issues": []
+}
+```
+
+**Poznámka:**
+- ✅ Popis obsahuje mnoho obrázků - **JE TO OK** (forma popisu je mimo scope)
+- ✅ Podúkoly mají obecné názvy "Analýza", "Novinka pro poradce" - **JE TO VALIDNÍ**
+- ✅ Komentáře jsou opakující se "Pracuji na úkolu" - **JE TO OK** (kvalita komentářů je mimo scope)
+- ❌ **NEHLÁSIT**: "popis obsahuje mnoho obrázků bez hlavního odkazu"
+- ❌ **NEHLÁSIT**: "podúkoly mají obecné názvy bez detailu"
+- ❌ **NEHLÁSIT**: "opakující se komentáře bez přínosu"
+
+---
+
+## Příklad 13: Úkol se stylistickou koncovkou v názvu
+
+### Input:
+```json
+{
+  "id": 888777,
+  "name": "myBRIK - Formuláře - Nová sekce dokumentů - T",
+  "project": { "name": "SAB projekty" },
+  "tasklist": { "name": "T-2: V realizaci" },
+  "worker": { "fullname": "Backend Developer" },
+  "total_time_estimate": { "minutes": 1800 },
+  "custom_fields": [
+    { "name": "Produktový vlastník", "value": "David Král" },
+    { "name": "Zadavatel", "value": "Marie Nová" },
+    { "name": "Oddělení", "value": "Business" },
+    { "name": "PM", "value": "Jana PM" },
+    { "name": "Ekosystém", "value": "Formuláře" },
+    { "name": "Kategorie", "value": "Dokumenty" },
+    { "name": "Plánované spuštění", "value": "2025-11-10" }
+  ]
+}
+```
+
+### Output:
+```json
+{
+  "has_issues": true,
+  "issues": [
+    {
+      "severity": "low",
+      "category": "komunikace",
+      "description": "Název obsahuje stylistickou koncovku '- T'",
+      "recommendation": "Odstranit koncovku '- T' z názvu úkolu"
+    }
+  ]
+}
+```
+
+**Poznámka:** Stylistické koncovky "- T", "- V2", "-T" v názvu úkolu jsou drobné problémy (LOW severity).
+
 ---
 
 ## Klíčové poznatky z příkladů
 
-1. **Kontroly závisí na stavu úkolu** - T-5, T-6, T-4 a T-1 mají specifické požadavky
-2. **Business úkoly při T-5** musí mít kompletní metadata pro předání na vývoj
-3. **Řešitel musí odpovídat stavu** - PM při přechodu T-5→T-4, analytik v T-4
-4. **Termíny v T-1** - due_date a "Plánované spuštění" musí odpovídat
+1. **⚠️ KRITICKÉ - "Plánované spuštění"**: VŽDY kontroluj ve stavech T-4, T-3, T-2, T-1, T-0!
+   - Pokud `custom_fields.find(f => f.name === "Plánované spuštění").value === null` => HLÁSIT!
+2. **Algoritmus kontroly odhadu**: Nejdřív `total_time_estimate.minutes > 0`, teprve pak custom fields
+3. **"Novinka pro poradce"** je povinná POUZE ve stavech T-1 a T-0
+4. **Termíny v T-1/T-0** - due_date a "Plánované spuštění" musí odpovídat
 5. **Úkoly v "Projekty v přípravě"** mají volnější pravidla
-6. **Názvy úkolů** by měly dodržovat konvenci: Aplikace - Sekce - Popis
-
-## Formát názvu úkolu
-
-### Správné příklady:
-- ✅ "myDOCK - Kontakty - Úprava grafu DPS v portfoliu"
-- ✅ "myBRIK - Formuláře - Nová sekce pro dokumenty"
-- ✅ "SAB Servis - Reporting - Export do nového formátu"
-
-### Špatné příklady:
-- ❌ "Oprava exportu" (chybí aplikace a sekce)
-- ❌ "Nová funkce" (příliš obecné)
-- ❌ "myDOCK nefunguje" (chybí sekce a konkrétní popis)
-
-## Severity pro každý Issue individuálně
-
-- **has_issues: false** = úkol je v pořádku, pole `issues` je prázdné
-- **has_issues: true** = úkol má problémy, každý issue má svou vlastní závažnost:
-  - **issue.severity: "high"** = kritický problém blokující workflow
-  - **issue.severity: "medium"** = riziko problémů nebo zpoždění
-  - **issue.severity: "low"** = optimalizace, doporučení
-
-Každý problém v poli `issues` má své vlastní hodnocení závažnosti podle dopadu.
+6. **Kontroly závisí na stavu úkolu** - T-5, T-6, T-4 a T-1 mají specifické požadavky
+7. **Stylistika názvů**: Hlásit jako LOW pokud název obsahuje "- T", "- V2", "-T"
+8. **Máš volnost** odhalit i jiné významné problémy porušující standardy
+9. **❌ NEHLÁSIT**: Názvy podúkolů "Analýza", "Dokumentace", "Testování"
+10. **❌ NEHLÁSIT**: Worker/termín u podúkolů, obrázky, organizace odkazů, kvalita komentářů
