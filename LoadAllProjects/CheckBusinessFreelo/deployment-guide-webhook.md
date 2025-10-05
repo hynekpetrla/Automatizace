@@ -249,8 +249,8 @@ Value: (Dynamic content) → triggerBody()?['type']
 ### 3.6 Parse Task Detail
 
 1. **+ New step** → **Parse JSON**
-2. **Název:** `Parse_Task_Detail`
-3. **Content:** (Dynamic content) → Body (z HTTP akce)
+2. **Název:** `Parse_JSON_-_Task_Detail`
+3. **Content:** (Dynamic content) → Body (z akce `HTTP_Task_Freelo_Detail`)
 4. **Schema:** Použijte zkrácenou verzi:
 
 ```json
@@ -297,7 +297,7 @@ Value: (Dynamic content) → triggerBody()?['type']
 **⭐ JEDNODUCHÝ 1 HTTP REQUEST - Žádný OpenAI účet!**
 
 1. **+ New step** → **HTTP**
-2. **Název akce:** `Call_AI_Analysis`
+2. **Název akce:** `HTTP_AI`
 3. **Method:** `POST`
 4. **URI:** `https://ai.mydock.cz/api/chat/completions`
 5. **Headers:**
@@ -320,7 +320,7 @@ Value: (Dynamic content) → triggerBody()?['type']
     "dictation": false
   },
   "variables": {
-    "{{CONTEXT_DATA}}": "@{string(body('Parse_Task_Detail'))}"
+    "{{CONTEXT_DATA}}": "@{string(body('Parse_JSON_-_Task_Detail'))}"
   },
   "tool_ids": []
 }
@@ -336,7 +336,7 @@ Value: (Dynamic content) → triggerBody()?['type']
 
 1. **+ New step** → **Parse JSON**
 2. **Název:** `Parse_JSON_AI_Output`
-3. **Content:** `@{body('Call_AI_Analysis')}`
+3. **Content:** `@{body('HTTP_AI')}`
 4. **Schema:**
 
 ```json
