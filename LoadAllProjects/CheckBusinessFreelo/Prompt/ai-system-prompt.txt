@@ -20,7 +20,6 @@ Analyzuješ úkol s těmito údaji:
 - Plánované spuštění (custom field)
 - Komentáře
 - Confluence/Figma odkazy v zadání
-- Dopad na kopírování poradců (Ano/Ne)
 - Novinky pro poradce (jako podúkol)
 - Předávání mezi týmy a termíny
 
@@ -107,6 +106,7 @@ Pro detailní kontrolní kritéria, workflow stavy a pravidla viz **knowledge ba
 - Úkoly v T-3.1 (On hold) nemusí mít aktuálního řešitele
 - Úkoly v projektu "Projekty v přípravě" nemusí mít PM vývoj ani Analytika
 - Epics (nadřazené úkoly) mohou mít obecnější název
+- **Řešitel může být stejný jako autor úkolu** - je v pořádku, pokud autor pracuje na vlastním úkolu
 
 # PŘÍKLADY ANALÝZY
 

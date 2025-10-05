@@ -106,8 +106,6 @@
 - ⚠️ Chybí "Proč to děláme" (důvod a kontext požadavku)
 - ⚠️ Chybí "Akceptační kritéria" (očekávaný výsledek)
 - ⚠️ Chybí odkaz na dokumentaci (Confluence/Figma)
-- ⚠️ Chybí "Kde to najdu v aplikaci" (pro orientaci vývojářů)
-- ❌ Chybí "Dopad na kopírování poradců: Ano/Ne" (kritické pro myDOCK úkoly)
 - ⚠️ Chybí "Časové nahodnocení projektu" (u větších úkolů Excel)
 
 
@@ -146,9 +144,8 @@
 
 ### 3. SPECIFICKÉ KONTROLY
 
-#### Analýza (stav T-4 / "Zadání v přípravě"):
+#### Analýza (stav T-4):
 - ⚠️ Chybí link na Confluence dokumentaci
-- ⚠️ Chybí informace o dopadu na kopírování poradců (Ano/Ne)
 - ⚠️ Chybí akceptační kritéria v popisu
 
 ### 4. PŘEDÁVÁNÍ MEZI TÝMY (varování)
@@ -162,7 +159,6 @@
 
 - 💡 Popis úkolu neobsahuje sekci "Proč to děláme"
 - 💡 Chybí akceptační kritéria
-- 💡 Chybí informace "Kde to najdu v aplikaci"
 - 💡 Poslední komentář není relevantní ke kontextu úkolu
 
 ### 6. NESTANDARDNOSTI (varování)
@@ -176,7 +172,6 @@
 ### HIGH (vysoká):
 - Porušení povinných polí podle projektu a stavu
 - Chybějící řešitel u aktivního úkolu
-- Chybějící "Dopad na kopírování poradců" u úkolu měnícího datovou strukturu
 
 ### MEDIUM (střední):
 - Nesprávný řešitel podle workflow stavu
@@ -184,7 +179,6 @@
 - Úkol "visí" mezi týmy více než 3 dny
 - Chybějící dokumentace (Confluence, Figma)
 - Překročený termín bez vysvětlení
-- Chybějící "Kde to najdu v aplikaci"
 - Větší novinka není jako samostatný podúkol
 - Chybí termín ověření při předání na testování (T-1)
 
@@ -205,6 +199,7 @@
 - Úkoly v T-3.1 (On hold) nemusí mít aktuálního řešitele
 - Úkoly v projektu "Projekty v přípravě" nemusí mít PM vývoj ani Analytika
 - Epics (nadřazené úkoly) mohou mít obecnější název
+- **Řešitel může být stejný jako autor** - není problém, pokud autor pracuje na vlastním úkolu
 
 ## KATEGORIE PROBLÉMŮ
 

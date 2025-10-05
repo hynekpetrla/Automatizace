@@ -1,40 +1,353 @@
 {
-  "taskDetail": {
-    "id": 9909080,
-    "name": "Implementovat OAuth 2.0 autentikaci",
-    "project": {
-      "id": 60686,
-      "name": "SAB projekty - Backend"
-    },
-    "tasklist": {
-      "name": "V řešení"
-    },
-    "worker": {
-      "fullname": "Jan Novák"
-    }
-  },
-  "aiResponse": {
-    "has_issues": true,
-    
-    "issues": [
-      {
-        "category": "povinná_pole",
-        "severity": "high",
-        "description": "Chybí povinné pole 'PM' (required pro projekt SAB projekty)",
-        "recommendation": "Doplnit 'PM' - přiřadit projektového manažera (např. Petra Svobodová)"
-      },
-      {
-        "category": "povinná_pole",
-        "severity": "high",
-        "description": "Chybí povinné pole 'Hrubý odhad' (required pro projekt SAB projekty)",
-        "recommendation": "Doplnit 'Hrubý odhad' v hodinách (např. 16h)"
-      },
-      {
-        "category": "komunikace",
-        "severity": "high",
-        "description": "Popis neobsahuje akceptační kritéria",
-        "recommendation": "Doplnit konkrétní požadavky: Google login, Microsoft login, JWT tokens"
-      }
-    ]
-  }
-}
+            "taskDetail": {
+                "id": 25086573,
+                "name": "Projekt 1",
+                "date_add": "2025-09-28T14:14:31+02:00",
+                "due_date": "2025-10-09T00:00:00+02:00",
+                "due_date_end": null,
+                "date_finished": null,
+                "finished_by": null,
+                "cost": {
+                    "amount": "0",
+                    "currency": "CZK"
+                },
+                "minutes": 0,
+                "priority_enum": "m",
+                "state": {
+                    "id": 1,
+                    "state": "active"
+                },
+                "author": {
+                    "id": 134181,
+                    "fullname": "Hynek Petrla"
+                },
+                "worker": {
+                    "id": 134181,
+                    "fullname": "Hynek Petrla"
+                },
+                "comments": [
+                    {
+                        "id": 27281131,
+                        "content": "<div>test</div>",
+                        "date_add": "2025-09-28T21:07:35+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27449489,
+                        "content": "<div>test</div>",
+                        "date_add": "2025-10-04T11:28:36+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27449502,
+                        "content": "<div>Test 2</div>",
+                        "date_add": "2025-10-04T11:30:35+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27449516,
+                        "content": "<div>test 3</div>",
+                        "date_add": "2025-10-04T11:32:28+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27449519,
+                        "content": "<div>test 4</div>",
+                        "date_add": "2025-10-04T11:33:13+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27449899,
+                        "content": "<div>test5</div>",
+                        "date_add": "2025-10-04T13:10:22+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27450016,
+                        "content": "<div>Test6</div>",
+                        "date_add": "2025-10-04T13:54:18+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27450019,
+                        "content": "<div>Test 7</div>",
+                        "date_add": "2025-10-04T13:55:37+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27450025,
+                        "content": "<div>Test 8</div>",
+                        "date_add": "2025-10-04T13:57:40+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27450093,
+                        "content": "<div>Test 9</div>",
+                        "date_add": "2025-10-04T14:14:56+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27454601,
+                        "content": "<div>Test20</div>",
+                        "date_add": "2025-10-05T08:06:53+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27454640,
+                        "content": "<div>Bliju hračky do kanálu</div>",
+                        "date_add": "2025-10-05T08:28:05+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27454694,
+                        "content": "<div>Mám koupit dva rohlíky</div>",
+                        "date_add": "2025-10-05T08:53:12+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27455457,
+                        "content": "<div>Mám koupit dva rohlíky</div>",
+                        "date_add": "2025-10-05T11:23:13+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27455635,
+                        "content": "<div>Mám koupit dva rohlíky</div>",
+                        "date_add": "2025-10-05T12:04:52+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27455984,
+                        "content": "<div>Úkol</div>",
+                        "date_add": "2025-10-05T13:08:54+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27456015,
+                        "content": "<div>test3</div>",
+                        "date_add": "2025-10-05T13:16:33+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27456082,
+                        "content": "<div>A</div>",
+                        "date_add": "2025-10-05T13:24:57+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    },
+                    {
+                        "id": 27456201,
+                        "content": "<div>Test5</div>",
+                        "date_add": "2025-10-05T13:47:49+02:00",
+                        "author": {
+                            "id": 134181,
+                            "fullname": "Hynek Petrla"
+                        },
+                        "is_description": false,
+                        "comments_reactions": [],
+                        "files": []
+                    }
+                ],
+                "labels": [
+                    {
+                        "uuid": "1cd5c41e-acb2-4872-8c4a-094bb52b2d5e",
+                        "name": "Plán. k posunu",
+                        "color": "#9235e4"
+                    }
+                ],
+                "project": {
+                    "id": 527817,
+                    "name": "Testovací projekt SAB Projekty API"
+                },
+                "tasklist": {
+                    "id": 1598660,
+                    "name": "3. Připraveno k realizaci"
+                },
+                "copied_from_task": null,
+                "multi_project_task": {
+                    "is_multi_project": false,
+                    "assigned_to": [
+                        {
+                            "project": {
+                                "id": 527817,
+                                "name": "Testovací projekt SAB Projekty API"
+                            },
+                            "tasklist": {
+                                "id": 1598660,
+                                "name": "3. Připraveno k realizaci"
+                            },
+                            "task": {
+                                "id": 25086573,
+                                "name": "Projekt 1",
+                                "sorting_id": 25086573
+                            }
+                        }
+                    ]
+                },
+                "parent_task_id": null,
+                "date_edited_at": "2025-10-05T13:47:49+02:00",
+                "count_subtasks": 1,
+                "total_time_estimate": {
+                    "minutes": 6000
+                },
+                "users_time_estimates": [],
+                "custom_fields": [
+                    {
+                        "field_uuid": "a5aed3c7-fcde-4a84-80ab-3f79543ccac6",
+                        "custom_fields_types_uuid": "5ccee93e-032c-4b55-bf79-961111d5133e",
+                        "project_id": 527817,
+                        "name": "Plánované spuštění",
+                        "priority": 1,
+                        "field_date_add": "2025-09-28 14:14:48",
+                        "value_uuid": "43c389e0-03f3-47d7-825f-792a57b0ead1",
+                        "value_author_id": 134181,
+                        "value": "2025-10-29",
+                        "value_date_add": "2025-09-28 15:10:36",
+                        "value_date_edited_at": "2025-09-28 22:09:10",
+                        "custom_field_enum_uuid": null
+                    }
+                ]
+            },
+            "aiResponse": {
+                "has_issues": true,
+                "issues": [
+                    {
+                        "severity": "low",
+                        "category": "komunikace",
+                        "description": "Nejasný název úkolu 'Projekt 1'",
+                        "recommendation": "Přejmenovat podle konvence 'Aplikace - Sekce - Popis' (např. 'myAPP - Sekce - Stručný popis')"
+                    },
+                    {
+                        "severity": "medium",
+                        "category": "povinná_pole",
+                        "description": "Chybí povinné pole 'Produktový vlastník' (required pro SAB projekty)",
+                        "recommendation": "Doplnit custom field 'Produktový vlastník' - přiřadit konkrétní osobu"
+                    },
+                    {
+                        "severity": "high",
+                        "category": "povinná_pole",
+                        "description": "Chybí povinné pole 'Zadavatel' (required pro SAB projekty)",
+                        "recommendation": "Doplnit 'Zadavatel' - uvést kontaktní osobu zadavatele"
+                    },
+                    {
+                        "severity": "high",
+                        "category": "povinná_pole",
+                        "description": "Chybí povinné pole 'Oddělení' (required pro SAB projekty)",
+                        "recommendation": "Doplnit 'Oddělení' (např. Business, IT, Support)"
+                    },
+                    {
+                        "severity": "medium",
+                        "category": "termíny",
+                        "description": "Nesoulad plánovaného spuštění (2025-10-29) a due_date (2025-10-09)",
+                        "recommendation": "Sjednotit termíny: upravit 'due_date' nebo 'Plánované spuštění' tak, aby v T-1 byly shodné"
+                    }
+                ]
+            }
+        }

@@ -123,24 +123,17 @@ Tento dokument obsahuje příklady vstupních dat a očekávaných výstupů pro
 ```json
 {
   "has_issues": true,
+  "severity": "medium",
   "issues": [
     {
-      "severity": "high",
       "category": "workflow",
       "description": "Úkol v T-4 má PM místo analytika jako řešitele",
       "recommendation": "Přiřadit analytika pro zpracování vývojové analýzy"
     },
     {
-      "severity": "medium",
       "category": "komunikace",
       "description": "Chybí link na Confluence dokumentaci",
       "recommendation": "Doplnit odkaz na analytickou dokumentaci v Confluence"
-    },
-    {
-      "severity": "low",
-      "category": "komunikace",
-      "description": "Chybí informace o dopadu na kopírování poradců",
-      "recommendation": "Doplnit do popisu: 'Dopad na kopírování poradců: Ano/Ne'"
     }
   ]
 }
