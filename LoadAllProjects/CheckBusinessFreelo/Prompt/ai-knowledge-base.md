@@ -249,7 +249,7 @@ Toto NENÍ kontrola kvality textu nebo organizace dokumentace. Kontrolujeme POUZ
 
 ### Datová struktura
 
-Podúkoly přijdou v proměnné **{{TASK_SUBTASKS}}** ve formátu:
+Podúkoly přijdou jako pole podúkolů (TASK_SUBTASKS) ve formátu:
 
 ```json
 {

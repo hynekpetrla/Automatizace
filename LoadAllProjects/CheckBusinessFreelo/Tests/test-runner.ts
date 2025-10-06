@@ -153,30 +153,11 @@ class PromptTester {
     const errors: string[] = [];
 
     try {
-      // Připojení dat k promptu (místo nahrazování v celém textu)
-      // Poznámka: API nepodporuje 'variables' parametr pro system message,
-      // takže data přidáváme na konec promptu jako samostatnou sekci
-      const promptWithData = `${this.systemPrompt}
-
----
-
-# DATA PRO ANALÝZU
-
-**{{CONTEXT_DATA}}:**
-\`\`\`json
-${testCase.input.CONTEXT_DATA}
-\`\`\`
-
-**{{LAST_COMMENT}}:**
-\`\`\`json
-${testCase.input.LAST_COMMENT}
-\`\`\`
-
-**{{TASK_SUBTASKS}}:**
-\`\`\`json
-${testCase.input.TASK_SUBTASKS}
-\`\`\`
-`;
+      // Nahrazení variables v promptu
+      let promptWithData = this.systemPrompt;
+      promptWithData = promptWithData.replace('{{CONTEXT_DATA}}', testCase.input.CONTEXT_DATA);
+      promptWithData = promptWithData.replace('{{LAST_COMMENT}}', testCase.input.LAST_COMMENT);
+      promptWithData = promptWithData.replace('{{TASK_SUBTASKS}}', testCase.input.TASK_SUBTASKS);
 
       // Sestavení requestu
       const requestBody = {
