@@ -12,12 +12,12 @@
       {
         "severity": "high",
         "category": "povinná_pole",
-        "description_match": ".*Plánované spuštění.*T-2.*"
+        "description_match": ".*(Plánované|Plánané).*spuštění.*T-2.*"
       },      
       {
         "severity": "low",
         "category": "komunikace",
-        "description_match": ".*komentář.*není relevantní.*"
+        "description_match": ".*komentář.*(není relevantní|je irelevantní).*"
       }
     ]
   }

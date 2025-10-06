@@ -11,7 +11,7 @@
     "has_issues": true,
     "issues": [
       {
-        "description_match": ".*(due_date|termín dokončení).*(minulos|prošl).*"
+        "description_match": ".*(due_date|termín dokončení).*(minulos|prošl|Nesoulad|prošlý).*"
       }
     ],
     "match_mode": "any",
@@ -19,6 +19,10 @@
       {
         "description_match": ".*(není povinný|žádná akce|neobsahuje irelevantní|není chyba|v pořádku).*",
         "reason": "Nehlásit pozitivní nálezy, pokud je vše OK, tak to nehlásit a nereportovat."
+      },
+      {
+        "description_match": ".*(není relevantní k).*",
+        "reason": "Komentář je relevantní k úkolu. Obsahuje informace o nasazení nebo o otestování."
       }
     ]
   }

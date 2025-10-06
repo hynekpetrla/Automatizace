@@ -17,7 +17,7 @@
       {
         "severity": "low",
         "category": "komunikace",
-        "description_match": ".*komentář.*není relevantní.*"
+        "description_match": ".*komentář.*(není relevantní|je irelevantní).*"
       }
     ],
     "must_not_contain": []

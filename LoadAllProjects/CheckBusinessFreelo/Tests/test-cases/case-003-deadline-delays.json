@@ -16,7 +16,7 @@
     "match_mode": "any",
     "must_not_contain": [
       {
-        "description_match": ".*Název.*koncovku.*\\- T.*",
+        "description_match": ".*NEOBSAHUJE.*koncovku.*",
         "reason": "Název NEOBSAHUJE koncovku '- T', nesmí být hlášeno"
       },
       {

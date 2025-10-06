@@ -399,7 +399,7 @@ Obsahuje test cases. **Tyto soubory commituj do Gitu** - jsou součástí testov
 Pokud chceš, aby Claude automaticky spustil iterativní ladění, použij tento prompt:
 
 ```
-Spusť iterativní ladění promptu. Postupně spusť všechny testy, analyzuj výsledky a uprav ai-system-prompt.txt a přidružené soubory podle potřeby. Tento cyklus opakuj 5x. Pokud bude potřeba upravit ai-knowledge-base.md nebo ai-examples.md, oznámíš mi to a počkáš na potvrzení před pokračováním.
+Spusť iterativní ladění promptu. Postupně spusť všechny testy, analyzuj důrazně výsledky a porovnávej se zadaným testem a uprav ai-system-prompt.txt a přidružené soubory podle potřeby, případně uprav test pokud to dává smysl (například synonyma). Tento cyklus opakuj 5x (pokud testy projdou dvakrát po sobě, tak můžeš ladění ukončit). Pokud bude potřeba upravit ai-knowledge-base.md nebo ai-examples.md, oznámíš mi to a počkáš na potvrzení před pokračováním.
 Vstupní data můžeš upravovat jenom technicky a z pohledu formátování. Neupravuj data, to by nedávalo smysl, protože je to reálný test.
 
 
