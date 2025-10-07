@@ -8,6 +8,7 @@ dotenv.config({ path: path.join(__dirname, '.env') });
 interface TestCase {
   id: string;
   name: string;
+  CURRENT_DATE?: string;
   input: {
     CONTEXT_DATA: string;
     LAST_COMMENT: string;
@@ -158,6 +159,10 @@ class PromptTester {
       promptWithData = promptWithData.replace('{{CONTEXT_DATA}}', testCase.input.CONTEXT_DATA);
       promptWithData = promptWithData.replace('{{LAST_COMMENT}}', testCase.input.LAST_COMMENT);
       promptWithData = promptWithData.replace('{{TASK_SUBTASKS}}', testCase.input.TASK_SUBTASKS);
+
+      // Nahrazení CURRENT_DATE pokud je definováno v testovacím případu
+      const currentDate = testCase.CURRENT_DATE || new Date().toISOString().split('T')[0];
+      promptWithData = promptWithData.replace(/\{\{CURRENT_DATE\}\}/g, currentDate);
 
       // Sestavení requestu
       const requestBody = {

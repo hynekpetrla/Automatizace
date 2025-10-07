@@ -174,6 +174,7 @@ Total time: 27.6s
 {
   "id": "case-007",
   "name": "Popis testovacího případu",
+  "CURRENT_DATE": "2025-10-06",
   "input": {
     "CONTEXT_DATA": "{...JSON úkolu...}",
     "LAST_COMMENT": "{...}",
@@ -201,6 +202,41 @@ Total time: 27.6s
 ```bash
 npm test case-007
 ```
+
+### 📅 Práce s datem v testech (`CURRENT_DATE`)
+
+Prompt používá proměnnou `{{CURRENT_DATE}}` pro kontrolu prošlých termínů (due_date).
+
+**Důležité:**
+- Každý test case **MUSÍ** obsahovat pole `"CURRENT_DATE"` s datem kdy byl test vytvořen
+- Formát: `"CURRENT_DATE": "YYYY-MM-DD"` (např. `"2025-10-06"`)
+- Test runner automaticky nahradí všechny `{{CURRENT_DATE}}` v promptu touto hodnotou
+- Pokud `CURRENT_DATE` není v testu definováno, použije se aktuální datum
+
+**Proč je to důležité?**
+- Kontrola prošlých termínů závisí na aktuálním datu
+- Testy musí být **deterministické** - stejný vstup = stejný výstup
+- Bez fixního data by testy selhávaly v budoucnosti
+
+**Příklad:**
+```json
+{
+  "id": "case-004",
+  "CURRENT_DATE": "2025-10-06",
+  "input": {
+    "CONTEXT_DATA": "{...\"due_date\":\"2025-09-30T00:00:00+02:00\"...}"
+  },
+  "expect": {
+    "has_issues": true,
+    "issues": [
+      {
+        "description_match": ".*prošl.*"
+      }
+    ]
+  }
+}
+```
+→ due_date `2025-09-30` je před `2025-10-06` → test očekává hlášení prošlého termínu
 
 ## 🔄 Iterativní ladění promptu - Kompletní workflow
 
@@ -399,21 +435,28 @@ Obsahuje test cases. **Tyto soubory commituj do Gitu** - jsou součástí testov
 Pokud chceš, aby Claude automaticky spustil iterativní ladění, použij tento prompt:
 
 ```
-Spusť iterativní ladění promptu. Postupně spusť všechny testy, analyzuj důrazně výsledky a porovnávej se zadaným testem a uprav ai-system-prompt.txt a přidružené soubory podle potřeby, případně uprav test pokud to dává smysl (například synonyma). Tento cyklus opakuj 5x (pokud testy projdou dvakrát po sobě, tak můžeš ladění ukončit). Pokud bude potřeba upravit ai-knowledge-base.md nebo ai-examples.md, oznámíš mi to a počkáš na potvrzení před pokračováním.
+Spusť iterativní ladění promptu. Postupně spusť všechny testy, analyzuj důrazně výsledky a pokud test dopadne chybně, tak porovnávej chyby se zadaným testem a uprav ai-system-prompt.txt a přidružené soubory podle potřeby (ai-knowledge-base.md a ai-examples.md), případně uprav test pokud to dává smysl (například synonyma). Tento cyklus opakuj 3x (pokud testy projdou dvakrát po sobě, tak můžeš ladění ukončit). Prompty se snaž držet obecné, krátké, ale s cílem správně rozpoznávat problémy v úkolech.
 Vstupní data můžeš upravovat jenom technicky a z pohledu formátování. Neupravuj data, to by nedávalo smysl, protože je to reálný test.
 
 
 ```
 
-**Tento prompt zajistí:**
-- ✅ Automatické spuštění testů
-- ✅ Analýza selhání pomocí test reportů
-- ✅ Úpravy promptu podle výsledků
-- ✅ 5 iterací ladění
-- ⚠️ Upozornění, pokud je potřeba upravit knowledge-base nebo examples (vyžaduje tvůj zásah)
+## Ladění promptu
 
-**Použití:**
-1. Zkopíruj prompt výše
-2. Vlož do Claude
-3. Claude automaticky provede 5 iterací testování a ladění
-4. Pokud Claude oznámí potřebu úpravy knowledge-base/examples → nahraj na server a potvrď pokračování
+Pracuji na systému AI Freelo Issue Checker, který automaticky kontroluje úkoly ve Freelo na dodržování firemních standardů. Systém dostává data úkolu (CONTEXT_DATA, LAST_COMMENT, TASK_SUBTASKS) a vrací JSON s nalezené problémy (has_issues, issues array). Můj problém: AI někdy hlásí špatné výsledky - buď hlásí problémy které by hlásit neměla, nebo naopak nehlásí problémy které hlásit má, nebo hlásí správný problém ale s nepřesným popisem. Co potřebuji: Vygenerovat nový test case ve formátu JSON, který:
+Použije reálná data z AI requestu, neupravuj je ani nezjednodušuj.
+Definuje očekávané chování (co AI má/nemá hlásit)
+Umožní automaticky otestovat a odladit prompt
+Test case pak použiju pro iterativní ladění AI promptu pomocí test runneru.
+Vstup:
+1. Request (na AI):
+
+{VLOŽIT CONTEXT_DATA, LAST_COMMENT, TASK_SUBTASKS}
+
+Problémy z Excelu:
+A) 
+Špatně vrácený problém je protože:
+
+
+
+Pravidla: Logiku a pravidla načti z @Prompt/README.md
