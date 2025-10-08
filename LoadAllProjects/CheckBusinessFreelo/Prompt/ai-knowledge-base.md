@@ -28,7 +28,11 @@ Názvy v API (bez prefixu "T-"):
 - Ekosystém, Kategorie
 - **Odhad** - prioritně: total_time_estimate.minutes > 0
 
-### T-4 až T-0:
+### T-4 (Zadání v přípravě):
+- **Oddělení** - HIGH pokud chybí
+- **Plánované spuštění** (custom field) - HIGH pokud chybí
+
+### T-3 až T-0:
 - **Plánované spuštění** (custom field) - HIGH pokud chybí
 
 ### T-1 a T-0:
@@ -48,6 +52,7 @@ Názvy v API (bez prefixu "T-"):
 - Nesoulad termínů (T-0/T-1)
 - Posun termínu v komentáři
 - Prošlý due_date
+- Nekvalitní řešení v komentáři (ignoruje kontext, odkládá bez důvodu, neodpovídá na technické otázky)
 
 **LOW:**
 - Irelevantní komentář
@@ -71,3 +76,12 @@ Názvy v API (bez prefixu "T-"):
 - Délka názvu úkolu
 - Organizace odkazů
 - Informační zprávy že něco existuje
+
+
+## Klíčová pravidla
+
+1. **"Plánované spuštění"**: Povinné v T-0 až T-4, value === null → HIGH
+2. **Odhad**: Nejdřív kontroluj total_time_estimate.minutes
+3. **"Novinka pro poradce"**: Pouze v T-0 a T-1
+4. **Nesoulad termínů**: Pouze v T-0 a T-1
+5. **Výjimky**: T-7 až T-10 mají volnější pravidla

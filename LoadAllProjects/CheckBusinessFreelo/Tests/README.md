@@ -33,19 +33,20 @@ Testy používají **dedikovaný testovací model** s oddělenou konfigurací:
 
 ```
 CheckBusinessFreelo/Tests/
-├── test-cases/          # Test cases (různé scénáře úkolů)
-│   ├── case-001-missing-planovane-spusteni.json
-│   ├── case-002-t1-missing-novinka.json
-│   ├── case-003-t2-novinka-exists-ok.json
-│   ├── case-004-style-koncovka.json
-│   ├── case-005-all-ok.json
-│   └── case-006-multiple-issues.json
-├── results/             # Výsledky testů (gitignored)
-├── test-runner.ts       # Spouštěč testů
-├── package.json         # NPM konfigurace
-├── .env.example         # Příklad konfigurace
-├── .gitignore           # Git ignore pravidla
-└── README.md           # Tento soubor
+├── test-cases/                      # Test cases (různé scénáře úkolů)
+│   ├── case-001-t2-novinka-exists.json
+│   └── case-002-t4-due-date-future.json
+├── results/                         # Výsledky testů (gitignored)
+├── test-runner.ts                   # Spouštěč testů
+├── package.json                     # NPM konfigurace
+├── package-lock.json                # NPM lock file
+├── tsconfig.json                    # TypeScript konfigurace
+├── measure-stability.ps1            # PowerShell script pro měření stability
+├── measure-stability.sh             # Bash script pro měření stability
+├── .env                             # API klíč (gitignored)
+├── .env.example                     # Příklad konfigurace
+├── .gitignore                       # Git ignore pravidla
+└── README.md                        # Tento soubor
 ```
 
 ## Setup
@@ -143,28 +144,6 @@ Total time: 27.6s
 - Název obsahuje koncovku "- T"
 - **Očekává:** 2 issues (HIGH + LOW)
 
-### case-002: T-1 chybí Novinka pro poradce
-- Úkol ve stavu T-1 (Ke kontrole)
-- Chybí podúkol "Novinka pro poradce"
-- **Očekává:** 1 issue (HIGH)
-
-### case-003: T-2 má Novinku (OK - nehlásit)
-- Úkol ve stavu T-2 (V realizaci)
-- Má podúkol "Novinka pro poradce"
-- **Očekává:** 0 issues (nehlásit informační zprávy)
-
-### case-004: Pouze stylistická koncovka
-- Název obsahuje "- T"
-- Všechna povinná pole vyplněna
-- **Očekává:** 1 issue (LOW)
-
-### case-005: Vše OK
-- Perfektní úkol bez chyb
-- **Očekává:** 0 issues
-
-### case-006: Více problémů najednou
-- T-1, chybí Plánované spuštění + Novinka + koncovka
-- **Očekává:** 3 issues (2× HIGH, 1× LOW)
 
 ## Přidání nového test case
 
@@ -196,6 +175,7 @@ Total time: 27.6s
   }
 }
 ```
+1.1. Data do input vykopírovat z dat ve workflow Power Automate (Akce dotaz na API)
 
 2. Spusť test:
 
@@ -291,7 +271,7 @@ Použij když:
 
 ```bash
 code ../Prompt/ai-knowledge-base.md
-# Uprav pravidla
+# Uprav pravidla v RAGu
 ```
 
 ⚠️ **DŮLEŽITÉ:** Po úpravě knowledge-base.md **MUSÍŠ dát vědět uživateli** → on to nahraje na server!
@@ -304,10 +284,10 @@ Použij když:
 
 ```bash
 code ../Prompt/ai-examples.md
-# Uprav příklady
+# Uprav příklady v RAGu
 ```
 
-⚠️ **DŮLEŽITÉ:** Po úpravě examples.md **MUSÍŠ dát vědět uživateli** → on to nahraje na server!
+⚠️ **DŮLEŽITÉ:** Po úpravě ai-examples.md a ai-knowledge-base.md **MUSÍŠ dát vědět uživateli** → on to nahraje na server!
 
 ### 🔁 Iterativní cyklus:
 
@@ -316,17 +296,17 @@ code ../Prompt/ai-examples.md
 npm test
 
 # 2. Zjisti, které selhaly
-#    → Prohlédni si results/test-report-[TIMESTAMP].json
+    → Prohlédni si results/test-report-[TIMESTAMP].json
 
 # 3. Rozhodnutí:
-#    - Pokud úprava POUZE ai-system-prompt.txt → uprav a jdi na krok 1
-#    - Pokud úprava ai-knowledge-base.md nebo ai-examples.md:
-#        a) Uprav soubor
-#        b) ⚠️ OZNÁM UŽIVATELI, že má nahrát na server
-#        c) Počkej, až uživatel nahraje
-#        d) Jdi na krok 1
+    - Pokud úprava POUZE ai-system-prompt.txt → uprav a jdi na krok 1
+    - Pokud úprava ai-knowledge-base.md nebo ai-examples.md:
+        a) Uprav soubor
+       b) ⚠️ OZNÁM UŽIVATELI, že má nahrát na server
+        c) Počkej, až uživatel nahraje
+        d) Jdi na krok 1
 
-# 4. Opakuj dokud všechny testy neprojdou
+# 4. Opakuj dokud všechny testy neprojdou maximálně 5x
 ```
 
 ### ✅ Měření stability:
@@ -430,7 +410,7 @@ Obsahuje test cases. **Tyto soubory commituj do Gitu** - jsou součástí testov
 
 ---
 
-## 🚀 Rychlý start - Automatické iterativní ladění
+## 🚀 Rychlý start - Automatické iterativní ladění (Ruční akce)
 
 Pokud chceš, aby Claude automaticky spustil iterativní ladění, použij tento prompt:
 
@@ -447,7 +427,7 @@ Pracuji na systému AI Freelo Issue Checker, který automaticky kontroluje úkol
 Použije reálná data z AI requestu, neupravuj je ani nezjednodušuj.
 Definuje očekávané chování (co AI má/nemá hlásit)
 Umožní automaticky otestovat a odladit prompt
-Test case pak použiju pro iterativní ladění AI promptu pomocí test runneru.
+POtom vyzvi uživatele aby zkontroloval test a po jeho potvrzení spusti Test case pak použiju pro iterativní ladění AI promptu pomocí test runneru.
 Vstup:
 1. Request (na AI):
 

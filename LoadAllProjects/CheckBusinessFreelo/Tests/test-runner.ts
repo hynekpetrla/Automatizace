@@ -180,7 +180,7 @@ class PromptTester {
           }
         ],
         params: {
-          reasoning_effort: 'minimal'
+          reasoning_effort: 'medium'
         },
         features: {
           image_generation: false,
