@@ -1,0 +1,32 @@
+{
+  "name": "freelo-to-excel",
+  "version": "1.0.0",
+  "description": "Export Freelo project tasks to Excel with summary",
+  "main": "index.ts",
+  "scripts": {
+    "start": "ts-node index.ts",
+    "prioritize": "ts-node prioritize.ts",
+    "update-names": "ts-node update-freelo-names.ts",
+    "build": "tsc",
+    "dev": "ts-node-dev --respawn index.ts"
+  },
+  "keywords": [
+    "freelo",
+    "excel",
+    "export"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.32.1",
+    "axios": "^1.6.0",
+    "dotenv": "^16.3.1",
+    "exceljs": "^4.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.3.3"
+  }
+}
