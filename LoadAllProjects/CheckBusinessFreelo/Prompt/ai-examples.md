@@ -259,22 +259,3 @@
 ```
 
 ---
-
-# Příklady správných a špatných komentářů
-
-## ✅ Správné a validní komentáře (NEHLÁSIT)
-
-- Status updates s pokrokem
-- Technické dotazy vyžadující upřesnění
-- Validní požadavky na doplnění specifikace
-- Koordinace s členy týmu (@mentions s kontextem)
-- Technická analýza s návrhem řešení
-- URL odkazy na dokumentaci/kód
-
-## ❌ Chybné komentáře (HLÁSIT)
-
-- Odkládání bez technického zdůvodnění
-- Ignorování konkrétních technických požadavků
-- Vyhýbání se odpovědi na technické otázky
-- Změna směru řešení bez vysvětlení
-- Irelevantní osobní záležitosti mimo práci

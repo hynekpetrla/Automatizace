@@ -217,6 +217,12 @@ Pokud něco JE správně → **VYMAŽ TEN ISSUE!**
 
 ---
 
+# Další informace pro zpracování KONTROLY (k rozřazení do promptu)
+- Pokud má úkol jiný termín (due_date) a jiné plánované spuštění, tak to nevadí, pokud nejsou datumy prošlé. Termín spuštění může být historický, pokud je v T-0.
+
+
+---
+
 # DATA PRO ANALÝZU
 
 **CONTEXT_DATA:**

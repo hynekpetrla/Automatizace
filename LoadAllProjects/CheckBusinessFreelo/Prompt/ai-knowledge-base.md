@@ -85,3 +85,24 @@ Názvy v API (bez prefixu "T-"):
 3. **"Novinka pro poradce"**: Pouze v T-0 a T-1
 4. **Nesoulad termínů**: Pouze v T-0 a T-1
 5. **Výjimky**: T-7 až T-10 mají volnější pravidla
+
+
+
+# Příklady správných a špatných komentářů
+
+## ✅ Správné a validní komentáře (NEHLÁSIT)
+
+- Status updates s pokrokem
+- Technické dotazy vyžadující upřesnění
+- Validní požadavky na doplnění specifikace
+- Koordinace s členy týmu (@mentions s kontextem)
+- Technická analýza s návrhem řešení
+- URL odkazy na dokumentaci/kód
+
+## ❌ Chybné komentáře (HLÁSIT)
+
+- Odkládání bez technického zdůvodnění
+- Ignorování konkrétních technických požadavků
+- Vyhýbání se odpovědi na technické otázky
+- Změna směru řešení bez vysvětlení
+- Irelevantní osobní záležitosti mimo práci
