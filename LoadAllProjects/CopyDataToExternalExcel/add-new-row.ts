@@ -141,8 +141,8 @@ function processWebhookData(changeRecords: ChangeRecord[]): ExcelData {
       "Název",
       "ToDo list - Původní",
       "ToDo list - Nový",
-      "Plánované spuštění - Původní",
-      "Plánované spuštění - Nový",
+      "Plánovaný termín - Původní",
+      "Plánovaný termín - Nový",
       "Změnil"
     ],
     rows: dataRows
@@ -194,14 +194,14 @@ function processExternalData(rows: TableRow[]): ExcelData {
         ""
       ),
       planovaneSpusteniPuvodni: formatValue(
-        row["Plánované spuštění - Původní"] ||
-        row["Plánované spuštění Původní"] ||
+        row["Plánovaný termín - Původní"] ||
+        row["Plánovaný termín Původní"] ||
         row.planovaneSpusteniPuvodni ||
         ""
       ),
       planovaneSpusteniNovy: formatValue(
-        row["Plánované spuštění - Nový"] ||
-        row["Plánované spuštění Nový"] ||
+        row["Plánovaný termín - Nový"] ||
+        row["Plánovaný termín Nový"] ||
         row.planovaneSpusteniNovy ||
         ""
       ),
@@ -223,8 +223,8 @@ function processExternalData(rows: TableRow[]): ExcelData {
       "Název",
       "ToDo list - Původní",
       "ToDo list - Nový",
-      "Plánované spuštění - Původní",
-      "Plánované spuštění - Nový",
+      "Plánovaný termín - Původní",
+      "Plánovaný termín - Nový",
       "Změnil"
     ],
     rows: dataRows
@@ -373,8 +373,8 @@ function mapColumns(headers: string[]): ColumnMapping {
     nazev: findColumn(["název", "nazev", "name", "úkol"]),
     todoListPuvodni: findColumn(["todo list - původní", "todo list původní", "todo původní", "list původní"]),
     todoListNovy: findColumn(["todo list - nový", "todo list nový", "todo nový", "list nový"]),
-    planovaneSpusteniPuvodni: findColumn(["plánované spuštění - původní", "plánované původní", "spuštění původní"]),
-    planovaneSpusteniNovy: findColumn(["plánované spuštění - nový", "plánované nový", "spuštění nový"]),
+    planovaneSpusteniPuvodni: findColumn(["plánovaný termín - původní", "plánovaný termín původní", "plánované původní", "spuštění původní"]),
+    planovaneSpusteniNovy: findColumn(["plánovaný termín - nový", "plánovaný termín nový", "plánované nový", "spuštění nový"]),
     zmenil: findColumn(["změnil", "zmenil", "změněno", "author", "autor"])
   };
 }
@@ -519,8 +519,8 @@ function formatDataForExcel(sourceData: ExcelData): ExcelOutputData {
     "Název",
     "ToDo list - Původní",
     "ToDo list - Nový",
-    "Plánované spuštění - Původní",
-    "Plánované spuštění - Nový",
+    "Plánovaný termín - Původní",
+    "Plánovaný termín - Nový",
     "Změnil"
   ];
 
@@ -620,11 +620,11 @@ interface TableRow {
   "ToDo list - Nový"?: string;
   "ToDo list Nový"?: string;
   todoListNovy?: string;
-  "Plánované spuštění - Původní"?: string;
-  "Plánované spuštění Původní"?: string;
+  "Plánovaný termín - Původní"?: string;
+  "Plánovaný termín Původní"?: string;
   planovaneSpusteniPuvodni?: string;
-  "Plánované spuštění - Nový"?: string;
-  "Plánované spuštění Nový"?: string;
+  "Plánovaný termín - Nový"?: string;
+  "Plánovaný termín Nový"?: string;
   planovaneSpusteniNovy?: string;
   "Změnil"?: string;
   Zmenil?: string;

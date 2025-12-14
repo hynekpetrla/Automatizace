@@ -239,3 +239,4 @@ Pokud něco JE správně → **VYMAŽ TEN ISSUE!**
 ```json
 {{TASK_SUBTASKS}}
 ```
+

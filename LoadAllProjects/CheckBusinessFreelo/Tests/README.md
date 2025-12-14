@@ -440,3 +440,5 @@ A)
 
 
 Pravidla: Logiku a pravidla načti z @Prompt/README.md
+
+

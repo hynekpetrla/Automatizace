@@ -12,7 +12,7 @@ Sloupce:
 - **Datum aktualizace** - Datum poslední aktualizace (např. 25. 10. 2024)
 - **ToDo list** - Název todo listu (např. "První todoist")
 - **Název** - Název úkolu (např. "seznam úkolů")
-- **Plánované spuštění** - Datum plánovaného spuštění (např. 11. 12. 2024)
+- **Plánovaný termín** - Datum plánovaného spuštění (např. 11. 12. 2024)
 
 Příklad záznamu:
 ```
@@ -20,7 +20,7 @@ ID: 15620513
 Datum aktualizace: 25. 10. 2024
 ToDo list: První todoist
 Název: seznam úkolů
-Plánované spuštění: 11. 12. 2024
+Plánovaný termín: 11. 12. 2024
 ```
 
 ### Tabulka "Changes" (Excel)
@@ -30,8 +30,8 @@ Sloupce:
 - **Název** - Nová hodnota názvu
 - **ToDo list - Původní** - Původní hodnota todo listu
 - **ToDo list - Nový** - Nová hodnota todo listu
-- **Plánované spuštění - Původní** - Původní hodnota plánovaného spuštění
-- **Plánované spuštění - Nový** - Nová hodnota plánovaného spuštění
+- **Plánovaný termín - Původní** - Původní hodnota plánovaného spuštění
+- **Plánovaný termín - Nový** - Nová hodnota plánovaného spuštění
 
 ## Požadovaná funkcionalita
 
@@ -44,7 +44,7 @@ Při každé aktualizaci hodnot z Freela:
 2. Porovnat následující hodnoty:
    - Název úkolu (`data.name`)
    - ToDo list (`data.tasklist.name`)
-   - Plánované spuštění (`data.custom_fields` kde `name = "Plánované spuštění"`)
+   - Plánovaný termín (`data.custom_fields` kde `name = "Plánovaný termín"`)
 
 ### 3. Zápis změn
 Pokud se jakákoliv z hodnot liší:
@@ -61,7 +61,7 @@ Pokud se jakákoliv z hodnot liší:
 data.id → ID
 data.name → Název
 data.tasklist.name → ToDo list
-data.custom_fields[name="Plánované spuštění"].value → Plánované spuštění
+data.custom_fields[name="Plánovaný termín"].value → Plánovaný termín
 created_at → Datum aktualizace
 ```
 
@@ -114,7 +114,7 @@ created_at → Datum aktualizace
           "field_uuid": "a5aed3c7-fcde-4a84-80ab-3f79543ccac6",
           "custom_fields_types_uuid": "5ccee93e-032c-4b55-bf79-961111d5133e",
           "project_id": 527817,
-          "name": "Plánované spuštění",
+          "name": "Plánovaný termín",
           "priority": 1,
           "field_date_add": "2025-09-28 14:14:48",
           "value_uuid": null,

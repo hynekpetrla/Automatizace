@@ -316,7 +316,7 @@ function setupWorksheet(worksheet: ExcelScript.Worksheet): void {
   }
 
   // Set up headers
-  const headers = ["ID", "Datum aktualizace", "ToDo list", "Název", "Termín", "Plánované spuštění"];
+  const headers = ["ID", "Datum aktualizace", "ToDo list", "Název", "Termín", "Plánovaný termín"];
   const headerRow = worksheet.getRange("A1:F1");
   headerRow.setValues([headers]);
   headerRow.getFormat().getFill().setColor("#4472C4");
@@ -335,7 +335,7 @@ function processTasksData(allTasks: FreeloTask[]): (string | number)[][] {
       task.tasklist ? task.tasklist.name || "" : "",
       task.name || "",
       formatDueDate(task.due_date || "", task.due_date_end || ""),
-      getCustomFieldValue(task, "Plánované spuštění")
+      getCustomFieldValue(task, "Plánovaný termín")
     ];
     excelData.push(row);
   });

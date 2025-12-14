@@ -296,7 +296,7 @@ Příklad: *"Chyba ze sítě - myDOCK - Kontakty - nesprávný formát data plat
 - **Priorita za obchod:** Číslo důležitosti pro vývoj
 - **Produktový vlastník:** Odpovědná osoba z Produktového týmu
 - **Analytik:** Analytik z vývojového týmu
-- **Plánované spuštění:** Termín realistického odhadu nasazení na produkci
+- **Plánovaný termín:** Termín realistického odhadu nasazení na produkci
 - **Požadované spuštění:** Termín požadovaný zadavatelem
 - **Oddělení:** Z jakého oddělení přišel požadavek
 - **PM vývoj:** Zodpovědná osoba za úkol pro vývoj
@@ -835,7 +835,7 @@ Produktový analytik začne spolu se zadavatelem a dalšími klíčovými osobam
 
 **Vývoj v této fázi:**
 - Doplní prioritu do pole **"Priorita za obchod"**
-- Doplní očekávaný termín do pole **"Plánované spuštění"**
+- Doplní očekávaný termín do pole **"Plánovaný termín"**
 
 #### T-5: Připravení zadání na vývoj
 - Produktový analytik dotahuje byznysové zadání do podoby pro vývojové oddělení

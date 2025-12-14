@@ -71,7 +71,7 @@ function main(workbook: ExcelScript.Workbook, data: PowerAutomateInput): void {
 // Setup worksheet headers and formatting
 function setupWorksheet(worksheet: ExcelScript.Worksheet): void {
   // Set up headers
-  const headers = ["ID", "Datum aktualizace", "ToDo list", "Název", "Termín", "Plánované spuštění"];
+  const headers = ["ID", "Datum aktualizace", "ToDo list", "Název", "Termín", "Plánovaný termín"];
   const headerRow = worksheet.getRange("A1:F1");
   headerRow.setValues([headers]);
   headerRow.getFormat().getFill().setColor("#4472C4");

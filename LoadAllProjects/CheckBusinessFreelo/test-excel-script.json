@@ -303,7 +303,7 @@
                         "field_uuid": "a5aed3c7-fcde-4a84-80ab-3f79543ccac6",
                         "custom_fields_types_uuid": "5ccee93e-032c-4b55-bf79-961111d5133e",
                         "project_id": 527817,
-                        "name": "Plánované spuštění",
+                        "name": "Plánovaný termín",
                         "priority": 1,
                         "field_date_add": "2025-09-28 14:14:48",
                         "value_uuid": "43c389e0-03f3-47d7-825f-792a57b0ead1",
@@ -386,7 +386,7 @@
                         "severity": "medium",
                         "category": "termíny",
                         "description": "Nesoulad plánovaného spuštění (2025-10-29) a due_date (2025-10-09)",
-                        "recommendation": "Sjednotit termíny: upravit 'due_date' nebo 'Plánované spuštění' tak, aby v T-1 byly shodné"
+                        "recommendation": "Sjednotit termíny: upravit 'due_date' nebo 'Plánovaný termín' tak, aby v T-1 byly shodné"
                     }
                 ]
             }

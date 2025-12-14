@@ -96,8 +96,8 @@ function setupHeaders(worksheet: ExcelScript.Worksheet): void {
     "Název",
     "ToDo list - Původní",
     "ToDo list - Nový",
-    "Plánované spuštění - Původní",
-    "Plánované spuštění - Nový",
+    "Plánovaný termín - Původní",
+    "Plánovaný termín - Nový",
     "Změnil"
   ];
 

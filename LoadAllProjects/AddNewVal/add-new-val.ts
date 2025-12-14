@@ -116,11 +116,11 @@ async function main(workbook: ExcelScript.Workbook, webhookPayloadString: string
 }
 
 function extractTaskValues(taskData: WebhookTaskData): TaskRecord {
-  // Extract Plánované spuštění from custom fields
+  // Extract Plánovaný termín from custom fields
   let planovaneSpusteni: string = "";
   if (taskData.custom_fields && Array.isArray(taskData.custom_fields)) {
     const plannedField = taskData.custom_fields.find(
-      (field: CustomField) => field.name === "Plánované spuštění"
+      (field: CustomField) => field.name === "Plánovaný termín"
     );
     if (plannedField && plannedField.value) {
       planovaneSpusteni = formatDate(plannedField.value);
@@ -156,7 +156,7 @@ function getExistingTask(workbook: ExcelScript.Workbook, taskId: number): TaskRe
   const datumCol = headers.indexOf("Datum aktualizace");
   const todoCol = headers.indexOf("ToDo list");
   const nazevCol = headers.indexOf("Název");
-  const planovaneCol = headers.indexOf("Plánované spuštění");
+  const planovaneCol = headers.indexOf("Plánovaný termín");
 
   // Find the task row
   for (let i = 1; i < values.length; i++) {
@@ -244,7 +244,7 @@ function compareTaskValues(existing: TaskRecord, newValues: TaskRecord): ChangeD
     changes.hasChanges = true;
   }
 
-  // Compare Plánované spuštění
+  // Compare Plánovaný termín
   if (existingPlanovane !== newPlanovane) {
     changes.planovaneSpusteni = {
       changed: true,
@@ -275,7 +275,7 @@ function isLastRowIdentical(
   const lastRow = values[lastRowIndex];
 
   // Compare columns: ID (0), Typ změny (2), Název (3), ToDo list původní (4),
-  // ToDo list nový (5), Plánované spuštění původní (6), Plánované spuštění nový (7)
+  // ToDo list nový (5), Plánovaný termín původní (6), Plánovaný termín nový (7)
   // Skip: Datum aktualizace (1) and Změnil (8)
   const columnsToCompare = [0, 2, 3, 4, 5, 6, 7];
 
@@ -421,7 +421,7 @@ function logChanges(
     const planovaneChange = [
       taskId,
       currentDateTime,
-      "Plánované spuštění",  // Typ změny
+      "Plánovaný termín",  // Typ změny
       newValues.nazev,  // Current name for reference
       existing.todoList,  // Original TODO list value
       "",  // Empty for new todoList column
@@ -438,7 +438,7 @@ function logChanges(
       changeRecords.push({
         id: taskId,
         datumAktualizace: currentDateTime,
-        typZmeny: "Plánované spuštění",
+        typZmeny: "Plánovaný termín",
         nazev: newValues.nazev,
         todoListPuvodni: existing.todoList,
         todoListNovy: "",
@@ -478,7 +478,7 @@ function updateTask(
   const datumCol = headers.indexOf("Datum aktualizace");
   const todoCol = headers.indexOf("ToDo list");
   const nazevCol = headers.indexOf("Název");
-  const planovaneCol = headers.indexOf("Plánované spuštění");
+  const planovaneCol = headers.indexOf("Plánovaný termín");
 
   // Find and update the task row
   let taskRowIndex = -1;
@@ -579,7 +579,7 @@ function logNewTaskCreation(
 }
 
 function setupFreeloDbWorksheet(worksheet: ExcelScript.Worksheet): void {
-  const headers = ["ID", "Datum aktualizace", "ToDo list", "Název", "Termín", "Plánované spuštění"];
+  const headers = ["ID", "Datum aktualizace", "ToDo list", "Název", "Termín", "Plánovaný termín"];
   const headerRow = worksheet.getRange("A1:F1");
   headerRow.setValues([headers]);
   headerRow.getFormat().getFill().setColor("#4472C4");
@@ -595,8 +595,8 @@ function setupChangesWorksheet(worksheet: ExcelScript.Worksheet): void {
     "Název",
     "ToDo list - Původní",
     "ToDo list - Nový",
-    "Plánované spuštění - Původní",
-    "Plánované spuštění - Nový",
+    "Plánovaný termín - Původní",
+    "Plánovaný termín - Nový",
     "Změnil"
   ];
 

@@ -106,3 +106,4 @@ Názvy v API (bez prefixu "T-"):
 - Vyhýbání se odpovědi na technické otázky
 - Změna směru řešení bez vysvětlení
 - Irelevantní osobní záležitosti mimo práci
+
